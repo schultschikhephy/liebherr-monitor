@@ -36,7 +36,7 @@ docker compose logs --tail 40 lh-poller
 
 On Debian, prefix Docker commands with `sudo` unless your account already has Docker access. Logs should show `Data written` and `Notification channels: Slack=enabled, WhatsApp=enabled`. Enabled indicates settings are present; use the tests below to check provider acceptance and confirm receipt yourself.
 
-Open `http://localhost:3000` on the host or `http://SERVER_IP:3000` from another LAN PC. Username: `admin`; password: `GRAFANA_PASSWORD` in `.env`. Keep port 3000 accessible only to the intended network. InfluxDB is not published to the host.
+Open `http://localhost:3000` on the host or `http://SERVER_IP:3000` from another LAN PC. Dashboards are available without signing in through anonymous **Viewer** access. To edit or administer Grafana, open `/login` and sign in as `admin` using `GRAFANA_PASSWORD` in `.env`. Anyone who can reach port 3000 can read the organization's dashboards and query its data sources; keep it accessible only to the intended network. InfluxDB is not published to the host.
 
 ## Test notifications
 

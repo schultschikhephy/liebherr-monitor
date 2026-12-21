@@ -23,6 +23,12 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Initial database and Grafana credentials apply only when their data volumes are empty. Editing `.env` alone does not reset existing users or tokens. During migration, preserve the original credentials together with the original database volumes.
 
+## Grafana access
+
+Anonymous access is enabled with role `Viewer` in organization `Main Org.`. Anyone who can reach Grafana on port 3000 can view the organization's accessible dashboards and query its data sources without credentials. Editing and administration still require a signed-in account; the login form remains available at `/login`.
+
+To require authentication for viewing again, change `GF_AUTH_ANONYMOUS_ENABLED` to `"false"` under the Grafana service in `compose.yaml`, then run `docker compose up -d --no-deps grafana`. If the Grafana organization is renamed, update `GF_AUTH_ANONYMOUS_ORG_NAME` accordingly.
+
 ## Slack
 
 1. Open your app in [Slack app settings](https://api.slack.com/apps).
