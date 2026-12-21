@@ -617,10 +617,12 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "green"
           },
           "mappings": [
             {
+              "type": "value",
               "options": {
                 "0": {
                   "color": "green",
@@ -630,12 +632,12 @@
                   "color": "red",
                   "text": "Open"
                 }
-              },
-              "type": "value"
+              }
             }
           ],
           "unit": "none",
-          "displayName": "Door Status"
+          "displayName": "Door Status",
+          "noValue": "No data"
         },
         "overrides": []
       },
@@ -646,7 +648,14 @@
         "y": 14
       },
       "id": 8,
-      "options": {},
+      "options": {
+        "showValue": "auto",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
       "targets": [
         {
           "datasource": {
@@ -668,24 +677,26 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "green"
           },
           "mappings": [
             {
+              "type": "value",
               "options": {
                 "0": {
                   "color": "green",
-                  "text": "OK"
+                  "text": "Normal"
                 },
                 "1": {
                   "color": "red",
-                  "text": "ALARM"
+                  "text": "Alarm"
                 }
-              },
-              "type": "value"
+              }
             }
           ],
-          "unit": "none"
+          "unit": "none",
+          "noValue": "No data"
         },
         "overrides": [
           {
@@ -733,7 +744,14 @@
         "y": 14
       },
       "id": 9,
-      "options": {},
+      "options": {
+        "showValue": "auto",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
       "targets": [
         {
           "datasource": {
