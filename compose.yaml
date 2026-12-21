@@ -1,0 +1,70 @@
+name: liebherr-monitor
+
+services:
+  influxdb:
+    image: influxdb:2.7
+    restart: unless-stopped
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:?Set INFLUX_PASSWORD in .env}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?Set INFLUX_TOKEN in .env}
+      DOCKER_INFLUXDB_INIT_ORG: lh
+      DOCKER_INFLUXDB_INIT_BUCKET: fridge
+      DOCKER_INFLUXDB_INIT_RETENTION: 720d
+    volumes:
+      - influx-data:/var/lib/influxdb2
+      - influx-config:/etc/influxdb2
+    healthcheck:
+      test: [CMD, influx, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  lh-poller:
+    build: ./poller
+    restart: unless-stopped
+    environment:
+      LIEBHERR_API_URL: ${LIEBHERR_API_URL:?Set LIEBHERR_API_URL in .env}
+      LIEBHERR_API_TOKEN: ${LIEBHERR_API_TOKEN:-}
+      POLL_INTERVAL: "15"
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL in .env}
+      SLACK_STATE_PATH: /app/state/slack.json
+      CALLMEBOT_PHONE: ${CALLMEBOT_PHONE:?Set CALLMEBOT_PHONE in .env}
+      CALLMEBOT_API_KEY: ${CALLMEBOT_API_KEY:?Set CALLMEBOT_API_KEY in .env}
+      CALLMEBOT_STATE_DIR: /app/state
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    depends_on:
+      influxdb:
+        condition: service_healthy
+
+    volumes:
+      - poller-state:/app/state
+
+  grafana:
+    build: ./grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      influxdb:
+        condition: service_healthy
+
+volumes:
+  influx-data:
+  influx-config:
+  grafana-data:
+  poller-state:

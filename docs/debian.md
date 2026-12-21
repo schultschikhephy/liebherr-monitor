@@ -1,0 +1,56 @@
+# Deploy on Debian
+
+Run directly on an always-on Debian host or an always-on Debian VM. No Docker Desktop is needed on the server. The server must have a stable LAN address, reach the fridge API and reach notification providers through outbound HTTPS.
+
+## Install Docker
+
+Follow the [official Debian instructions](https://docs.docker.com/engine/install/debian/) to configure Docker's APT repository and install:
+
+```bash
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo docker compose version
+```
+
+The `apt install` command assumes Docker's official repository is already configured. On a server with existing containers, review conflicting package changes before changing the Docker installation.
+
+## Prepare the project
+
+```bash
+sudo apt install git curl
+git clone https://github.com/schultschikhephy/liebherr-monitor.git
+cd liebherr-monitor
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+This repository may be private; authenticate Git using an account with repository access. Do not put an access token into the repository URL.
+
+Complete every placeholder using [Configuration](configuration.md). Check the configured fridge URL, for example:
+
+```bash
+curl --max-time 10 http://FRIDGE_IP:8080/appliance/info
+curl --max-time 10 http://FRIDGE_IP:8080/zones/0/state
+```
+
+If retaining Windows history, follow [Migration](migration.md) before the first startup. Otherwise the server creates an empty database.
+
+## Start and verify
+
+Stop the old Windows poller before starting this one. From its project directory on Windows: `docker compose stop lh-poller`.
+
+```bash
+sudo docker compose up -d --build
+sudo docker compose ps
+sudo docker compose logs --tail 40 lh-poller
+curl --fail http://localhost:3000/api/health
+sudo docker compose exec lh-poller python /app/slack_alert.py --test
+sudo docker compose exec lh-poller python /app/callmebot_alert.py --test
+```
+
+Confirm receipt on Slack and WhatsApp, then open `http://SERVER_IP:3000` from another PC. Log in using `admin` and the configured Grafana password. The Overview dashboard should show recent samples.
+
+Port 3000 is published on all host interfaces. Restrict access to the intended LAN using appropriate Docker-aware network/firewall controls; Docker-published ports can bypass ordinary UFW rules. Do not forward the port from the public internet. See [Docker's Debian firewall notes](https://docs.docker.com/engine/install/debian/#firewall-limitations).
+
+All three services use `restart: unless-stopped`. They resume after host reboots when Docker starts; containers explicitly stopped remain stopped. The Docker volumes retain data across container recreation.
