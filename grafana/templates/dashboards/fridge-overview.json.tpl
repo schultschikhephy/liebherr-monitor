@@ -25,27 +25,32 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "green"
           },
           "decimals": 1,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "yellow",
-                "value": 8
-              },
-              {
-                "color": "red",
-                "value": 10
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": -1e+100,
+                "to": ${TEMP_ALERT_LOW_C},
+                "result": {
+                  "color": "red"
+                }
               }
-            ]
-          },
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": ${TEMP_ALERT_HIGH_C},
+                "to": 1e+100,
+                "result": {
+                  "color": "red"
+                }
+              }
+            }
+          ],
           "unit": "celsius",
           "displayName": "Current Temperature"
         },
@@ -84,7 +89,8 @@
         }
       ],
       "title": "Current Temperature",
-      "type": "stat"
+      "type": "stat",
+      "description": "Red at or below ${TEMP_ALERT_LOW_C}°C or at or above ${TEMP_ALERT_HIGH_C}°C, matching Slack/WhatsApp limits. Green strictly inside. This card shows the latest reading."
     },
     {
       "datasource": {
@@ -94,27 +100,32 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "green"
           },
           "decimals": 0,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "yellow",
-                "value": 8
-              },
-              {
-                "color": "red",
-                "value": 10
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": -1e+100,
+                "to": ${TEMP_ALERT_LOW_C},
+                "result": {
+                  "color": "red"
+                }
               }
-            ]
-          },
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": ${TEMP_ALERT_HIGH_C},
+                "to": 1e+100,
+                "result": {
+                  "color": "red"
+                }
+              }
+            }
+          ],
           "unit": "celsius",
           "displayName": "Target Temperature"
         },
@@ -153,7 +164,8 @@
         }
       ],
       "title": "Target Temperature",
-      "type": "stat"
+      "type": "stat",
+      "description": "Red at or below ${TEMP_ALERT_LOW_C}°C or at or above ${TEMP_ALERT_HIGH_C}°C, matching Slack/WhatsApp limits. Green strictly inside. This card shows the latest reading."
     },
     {
       "datasource": {
@@ -245,17 +257,17 @@
           },
           "mappings": [
             {
+              "type": "value",
               "options": {
                 "0": {
-                  "color": "green",
-                  "text": "OK"
+                  "text": "Normal",
+                  "color": "green"
                 },
                 "1": {
-                  "color": "red",
-                  "text": "ALARM"
+                  "text": "Alert",
+                  "color": "red"
                 }
-              },
-              "type": "value"
+              }
             }
           ],
           "thresholds": {
@@ -272,7 +284,7 @@
             ]
           },
           "unit": "none",
-          "displayName": "High Temperature Alarm"
+          "displayName": "High Temperature Alert"
         },
         "overrides": []
       },
@@ -304,12 +316,13 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"upper_alarm_state\")\n  |> last()",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\")\n  |> map(fn: (r) => ({r with _value: if r._value >= float(v: ${TEMP_ALERT_HIGH_C}) then 1 else 0}))\n  |> last()",
           "refId": "A"
         }
       ],
-      "title": "High Temperature Alarm",
-      "type": "stat"
+      "title": "High Temperature Alert",
+      "type": "stat",
+      "description": "Uses displayed temperature >= ${TEMP_ALERT_HIGH_C}°C, the same condition used for Slack and WhatsApp. Current state."
     },
     {
       "datasource": {
@@ -323,17 +336,17 @@
           },
           "mappings": [
             {
+              "type": "value",
               "options": {
                 "0": {
-                  "color": "green",
-                  "text": "OK"
+                  "text": "Normal",
+                  "color": "green"
                 },
                 "1": {
-                  "color": "red",
-                  "text": "ALARM"
+                  "text": "Alert",
+                  "color": "red"
                 }
-              },
-              "type": "value"
+              }
             }
           ],
           "thresholds": {
@@ -350,7 +363,7 @@
             ]
           },
           "unit": "none",
-          "displayName": "Low Temperature Alarm"
+          "displayName": "Low Temperature Alert"
         },
         "overrides": []
       },
@@ -382,12 +395,13 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"lower_alarm_state\")\n  |> last()",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\")\n  |> map(fn: (r) => ({r with _value: if r._value <= float(v: ${TEMP_ALERT_LOW_C}) then 1 else 0}))\n  |> last()",
           "refId": "A"
         }
       ],
-      "title": "Low Temperature Alarm",
-      "type": "stat"
+      "title": "Low Temperature Alert",
+      "type": "stat",
+      "description": "Uses displayed temperature <= ${TEMP_ALERT_LOW_C}°C, the same condition used for Slack and WhatsApp. Current state."
     },
     {
       "datasource": {
@@ -428,7 +442,7 @@
             ]
           },
           "unit": "none",
-          "displayName": "Emergency Alarm"
+          "displayName": "Freezer Emergency Status"
         },
         "overrides": []
       },
@@ -464,8 +478,9 @@
           "refId": "A"
         }
       ],
-      "title": "Emergency Alarm",
-      "type": "stat"
+      "title": "Freezer Emergency Status",
+      "type": "stat",
+      "description": "Emergency state reported by the freezer itself; separate from the software temperature alarm policy."
     },
     {
       "datasource": {
@@ -479,7 +494,7 @@
           },
           "custom": {
             "drawStyle": "line",
-            "fillOpacity": 10,
+            "fillOpacity": 0,
             "lineInterpolation": "linear",
             "lineWidth": 2,
             "pointSize": 4,
@@ -487,19 +502,6 @@
             "spanNulls": false
           },
           "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 8
-              }
-            ]
-          },
           "unit": "celsius"
         },
         "overrides": [
@@ -535,7 +537,24 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Upper Alarm Limit"
+                "value": "Alert Upper Limit (${TEMP_ALERT_HIGH_C}°C)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
               }
             ]
           },
@@ -547,7 +566,82 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Lower Alarm Limit"
+                "value": "Alert Lower Limit (${TEMP_ALERT_LOW_C}°C)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Freezer Upper Limit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    4
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Freezer Lower Limit"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    4
+                  ]
+                }
               }
             ]
           }
@@ -562,7 +656,9 @@
       "id": 7,
       "options": {
         "legend": {
-          "calcs": [],
+          "calcs": [
+            "lastNotNull"
+          ],
           "displayMode": "list",
           "placement": "bottom",
           "showLegend": true
@@ -594,7 +690,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"upper_alarm_limit\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: float(v: ${TEMP_ALERT_HIGH_C})}))",
           "refId": "C"
         },
         {
@@ -602,12 +698,29 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"lower_alarm_limit\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: float(v: ${TEMP_ALERT_LOW_C})}))",
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"upper_alarm_limit\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"lower_alarm_limit\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
+          "refId": "F"
         }
       ],
       "title": "Temperature History",
-      "type": "timeseries"
+      "type": "timeseries",
+      "description": "Red dashed lines are the Slack/WhatsApp limits (${TEMP_ALERT_LOW_C}°C and ${TEMP_ALERT_HIGH_C}°C). Grey dotted lines are limits reported by the freezer; these are not changed. Historical alert lines use the current software policy."
     },
     {
       "datasource": {
@@ -707,7 +820,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "High Temperature Alarm"
+                "value": "High Temperature Alert"
               }
             ]
           },
@@ -719,7 +832,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Low Temperature Alarm"
+                "value": "Low Temperature Alert"
               }
             ]
           },
@@ -731,7 +844,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Emergency Alarm"
+                "value": "Freezer Emergency Status"
               }
             ]
           }
@@ -758,7 +871,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"upper_alarm_state\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\")\n  |> map(fn: (r) => ({r with _value: if r._value >= float(v: ${TEMP_ALERT_HIGH_C}) then 1 else 0}))\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
           "refId": "A"
         },
         {
@@ -766,7 +879,7 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"lower_alarm_state\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\")\n  |> map(fn: (r) => ({r with _value: if r._value <= float(v: ${TEMP_ALERT_LOW_C}) then 1 else 0}))\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)",
           "refId": "B"
         },
         {
@@ -778,8 +891,9 @@
           "refId": "C"
         }
       ],
-      "title": "Alarm History",
-      "type": "state-timeline"
+      "title": "Temperature Alert and Freezer Status History",
+      "type": "state-timeline",
+      "description": "High/low temperature alerts use the Slack/WhatsApp limits (${TEMP_ALERT_LOW_C}°C / ${TEMP_ALERT_HIGH_C}°C). The emergency row shows the freezer-reported state. Historical readings use the current policy."
     }
   ],
   "refresh": "30s",
@@ -801,5 +915,6 @@
   "timezone": "browser",
   "title": "Liebherr Freezer SFFfg 4001 - Overview",
   "uid": "liebherr-fridge-overview",
-  "version": 1
+  "version": 1,
+  "description": "Slack and WhatsApp temperature alarms: at or below ${TEMP_ALERT_LOW_C}°C, or at or above ${TEMP_ALERT_HIGH_C}°C. Recovery strictly inside those limits. Freezer-reported limits and emergency status are separate."
 }

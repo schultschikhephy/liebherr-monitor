@@ -2,7 +2,7 @@ FROM grafana/grafana:13.2.1
 
 USER root
 
-RUN apk add --no-cache gettext
+RUN apk add --no-cache gettext jq
 
 COPY templates /etc/grafana-templates
 COPY entrypoint.sh /usr/local/bin/grafana-entrypoint.sh

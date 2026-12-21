@@ -4,6 +4,7 @@ import math
 import requests
 from slack_alert import TemperatureAlerts
 from callmebot_alert import create_alerts
+from alert_rules import LOWER_LIMIT_C, UPPER_LIMIT_C
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
 from influxdb_client.rest import ApiException
@@ -154,7 +155,7 @@ def poll_once():
 # -----------------------------------------
 def main():
     print(f"Starting poller: interval={POLL_INTERVAL}s, API={API_URL}", flush=True)
-    print("Alert rules: temperature >= -18C or <= -22C, one recovery when back in range; "
+    print(f"Alert rules: temperature >= {UPPER_LIMIT_C}C or <= {LOWER_LIMIT_C}C, one recovery when back in range; "
           "door open > 60s; no temperature-change alerts; no cooldown.", flush=True)
     print(f"Notification channels: Slack={'enabled' if slack_alerts.webhook else 'disabled'}, "
           f"WhatsApp={'enabled' if whatsapp_alerts.webhook else 'disabled'}", flush=True)

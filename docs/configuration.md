@@ -6,6 +6,8 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | --- | --- |
 | `LIEBHERR_API_URL` | Fridge Local API base URL, e.g. `http://FRIDGE_IP:8080` |
 | `LIEBHERR_API_TOKEN` | Optional bearer token; leave empty if the API does not require one |
+| `TEMP_ALERT_LOW_C` | Shared lower temperature boundary, inclusive alarm; default `-22` |
+| `TEMP_ALERT_HIGH_C` | Shared upper temperature boundary, inclusive alarm; default `-18` |
 | `INFLUX_PASSWORD` | Initial InfluxDB admin password; at least eight characters |
 | `INFLUX_TOKEN` | Initial InfluxDB token shared by poller and Grafana |
 | `GRAFANA_PASSWORD` | Initial password for Grafana user `admin` |
@@ -58,6 +60,10 @@ To switch recipients, activate the new number and replace both settings. Inciden
 
 ## Rule changes
 
-Temperature thresholds and door timing are defined in `poller/slack_alert.py`, shared by both channels. Tests document the exact boundaries. Change the implementation and tests together, then rebuild the poller. Temperatures reported in Fahrenheit are converted to Celsius before evaluation.
+Temperature thresholds are shared by the poller and Grafana through the same Compose anchor. Set `TEMP_ALERT_LOW_C` / `TEMP_ALERT_HIGH_C` in `.env`, then recreate both services with `docker compose up -d --build lh-poller grafana`. The lower value must be less than the upper value; values must be finite numbers. Alarms include the boundary itself; recovery is strictly inside. Temperatures reported in Fahrenheit are converted to Celsius before notification evaluation.
+
+Grafana's current/summary temperature cards use inclusive range colour mappings: red at/beyond either software boundary, green inside. High/low alert cards and timelines derive from displayed temperature using the same inclusive comparisons. Appliance-reported upper/lower limits are shown separately in grey; they are not changed by the software policy. The freezer emergency row is appliance-reported status, not a notification delivery record. Historical summaries use today's configured software limits, not the policy that might have been in force at each historical instant.
+
+Door timing remains in `poller/slack_alert.py`; broader settings configuration is tracked separately in the roadmap. Dashboard templates contain numeric environment placeholders and must be rendered with the shared limits before JSON parsing. The Grafana entrypoint does this automatically.
 
 The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.

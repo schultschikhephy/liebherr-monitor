@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from alert_rules import LOWER_LIMIT_C, UPPER_LIMIT_C, outside_limits
 
 
 def post_webhook(url, text):
@@ -93,7 +94,7 @@ class TemperatureAlerts:
             temperature_event = None
             if current is not None:
                 self.state["previous"] = str(current)
-                outside = current >= Decimal("-18") or current <= Decimal("-22")
+                outside = outside_limits(current)
                 alarm_sent = self.state.get("temperature_alarm_sent", False)
                 if outside and not alarm_sent:
                     temperature_event = "alarm"
@@ -123,10 +124,10 @@ class TemperatureAlerts:
                 reasons.append(f"Door has been observed open for {int(now - self.door_since)} seconds.")
             if temperature_event == "alarm":
                 reasons.append(f"TEMPERATURE ALARM: {current:.2f}°C. "
-                               "Alarm limits: -18°C or warmer / -22°C or colder.")
+                               f"Alarm limits: {UPPER_LIMIT_C}°C or warmer / {LOWER_LIMIT_C}°C or colder.")
             elif temperature_event == "recovery":
                 reasons.append(f"Temperature returned to normal: {current:.2f}°C "
-                               "(strictly between -22°C and -18°C).")
+                               f"(strictly between {LOWER_LIMIT_C}°C and {UPPER_LIMIT_C}°C).")
             # Verify state can be saved before attempting delivery.
             self.save()
             text = f"Liebherr alert: {model} ({serial})\n" + "\n".join(reasons)

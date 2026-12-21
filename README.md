@@ -18,6 +18,8 @@ Each event is evaluated independently for Slack and WhatsApp, with persistent pe
 
 The first out-of-range reading can raise an alarm. The first normal reading does not send a recovery. Door timing starts at the first observed open reading; polling and API latency affect when the alert arrives. Restarting or a gap over 60 seconds restarts observation of an unconfirmed opening. An already notified opening stays suppressed until a close is observed (or continuity is lost).
 
+Grafana and notification delivery share `TEMP_ALERT_LOW_C` / `TEMP_ALERT_HIGH_C` from the same Compose settings. Temperature cards turn red at the inclusive limits; high/low alert cards, reading counts and timelines derive from those same conditions. Red dashed history lines show notification limits. Grey dotted **Freezer Upper/Lower Limit** lines show the appliance's own configured limits separately; no appliance settings are changed. Historical panels apply the currently configured software policy, and reading counts are not counts of sent messages.
+
 ## Quick start
 
 Install [Docker Desktop with Linux containers on Windows](https://docs.docker.com/desktop/setup/install/windows-install/) or [Docker Engine and Compose on Debian](docs/debian.md).

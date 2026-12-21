@@ -3,7 +3,7 @@
 Work is being delivered in this order:
 
 1. **Missing-data alarms:** implemented with an independent watchdog and per-channel recovery. Optional second-host server monitoring is included; deploying it requires a separate always-on host.
-2. **Consistent displayed and notification limits:** pending.
+2. **Consistent displayed and notification limits:** implemented. Shared software limits drive Slack/WhatsApp evaluation, dashboard colours, high/low states/counts/timelines and red dashed limit lines. The freezer's own limits remain separately labelled in grey.
 3. **Configurable temperature/door/recipient settings:** pending.
 4. **Automatic rotating backups and a verified restore procedure:** pending. Manual cold-migration documentation already exists.
 5. **Door-open duration, totals, opening counts and optional closed message:** pending.
