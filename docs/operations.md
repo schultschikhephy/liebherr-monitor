@@ -9,6 +9,7 @@ docker compose ps -a
 docker compose logs --tail 80 lh-poller
 docker compose logs --tail 80 grafana
 docker compose logs --tail 40 watchdog
+docker compose logs --tail 40 backup
 docker compose exec lh-poller python /app/settings.py --check
 docker compose up -d --build
 docker compose stop
@@ -54,3 +55,5 @@ There is no application cooldown. Failed sends can retry on subsequent polls whi
 | `poller-state` | Per-channel incident tracking |
 
 The Compose project name is `liebherr-monitor`, so the default volume names begin with `liebherr-monitor_`. Inspect actual mounts before backing up. Keep backups private: they contain credentials and telemetry. A consistent cold backup and restore procedure is in [Migration](migration.md).
+
+Automatic online backups now run in the separate `backup` service. It writes completed verified snapshots under `BACKUP_DIR` and retains the latest `BACKUP_KEEP` successful snapshots. Use `docker compose exec backup python /app/backup.py --status` for a credential-safe summary, or `--once` for a manual backup using the same lock as the scheduler. Read [Backups and restore](backups.md) before recovery. Never run backup/restore commands from an unrelated Compose project.

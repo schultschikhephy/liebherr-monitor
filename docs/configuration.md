@@ -19,6 +19,13 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | `CALLMEBOT_API_KEY` | API key issued for that specific phone number |
 | `WATCHDOG_STALE_SECONDS` | Missing-data alarm delay; default `120` seconds |
 | `WATCHDOG_INTERVAL_SECONDS` | Independent health check interval; default `15` seconds |
+| `BACKUP_DIR` | Host backup directory, default `./backups`; keep private and outside Git |
+| `BACKUP_TIME` | Daily local backup time, `HH:MM`; default `03:00` |
+| `BACKUP_TIMEZONE` | IANA timezone; default `Europe/Vienna`, including daylight saving |
+| `BACKUP_KEEP` | Number of successful verified snapshots to retain; default `14` |
+| `BACKUP_RETRY_SECONDS` | Delay before retrying a failed backup job; default `300` |
+| `BACKUP_MIN_FREE_MB` | Required free space before starting a snapshot; default `256` MB |
+| `BACKUP_TIMEOUT_SECONDS` | Native InfluxDB backup deadline; default `3600` seconds |
 
 The Compose file fixes organization `lh`, bucket `fridge`, and retention `720d`. It requires settings for both notification channels. Operational timings and temperature limits come from `.env`. Nonempty placeholder credentials can still pass syntax validation; replace all example values and test both channels.
 
@@ -43,10 +50,10 @@ After editing `.env`, validate without sending notifications, then recreate the 
 ```bash
 docker compose config --quiet
 docker compose run --rm --no-deps lh-poller python /app/settings.py --check
-docker compose up -d lh-poller watchdog grafana
+docker compose up -d lh-poller watchdog grafana backup
 ```
 
-On Debian, use `sudo docker` if required. The check command prints effective thresholds/timings and channel configuration status, never phone numbers, webhook URLs or API keys. For a newly pulled code version, build the images first with `docker compose build lh-poller watchdog grafana`. Settings take effect after container recreation; `docker compose restart` alone does not reload environment variables.
+On Debian, use `sudo docker` if required. The check command prints effective thresholds/timings and channel configuration status, never phone numbers, webhook URLs or API keys. For a newly pulled code version, build the images first with `docker compose build lh-poller watchdog grafana backup`. Settings take effect after container recreation; `docker compose restart` alone does not reload environment variables.
 
 Generate a different random hex value for each database/Grafana secret. On Debian, `openssl rand -hex 32` produces one value. In Windows PowerShell:
 
@@ -79,15 +86,15 @@ See [Slack's webhook documentation](https://docs.slack.dev/messaging/sending-mes
 4. Recreate the poller after editing `.env`:
 
 ```bash
-docker compose up -d --build --force-recreate lh-poller
+docker compose up -d --build --force-recreate lh-poller watchdog backup
 docker compose exec lh-poller python /app/callmebot_alert.py --test
 ```
 
 CallMeBot's free API is restricted to personal use and messages to the activated recipient. Confirm suitability with the provider for workplace use. There is no guarantee that a free hosted service remains available or free indefinitely. [Provider FAQ](https://www.callmebot.com/faq/)
 
-To switch recipients, activate the new number and replace both settings, then recreate **both `lh-poller` and `watchdog`**. Incident state is stored per phone number, so a newly configured recipient can receive an alarm for an existing out-of-range condition. CallMeBot receives the message text, which includes appliance model, serial number and alert information.
+To switch recipients, activate the new number and replace both settings, then recreate `lh-poller`, `watchdog` and `backup`. Incident state is stored per phone number, so a newly configured recipient can receive an alarm for an existing out-of-range condition. CallMeBot receives the message text, which includes appliance model, serial number and alert information.
 
-To change the Slack channel, create a webhook for that channel and replace `SLACK_WEBHOOK_URL`, then recreate both services. Recipient changes start independent tracking of a current incident. Existing incident state is preserved on the first upgrade to destination tracking; rotating only the CallMeBot key for the same phone number does not create a new recipient. Slack destination identifiers are hashed before being stored, so its secret webhook is not written into state files. Older, inactive watchdog destination flags may remain stored but are not used to send messages.
+To change the Slack channel, create a webhook for that channel and replace `SLACK_WEBHOOK_URL`, then recreate `lh-poller`, `watchdog` and `backup`. Recipient changes start independent tracking of a current incident. Existing incident state is preserved on the first upgrade to destination tracking; rotating only the CallMeBot key for the same phone number does not create a new recipient. Slack destination identifiers are hashed before being stored, so its secret webhook is not written into state files. Older, inactive watchdog destination flags may remain stored but are not used to send messages.
 
 ## Rule changes
 
@@ -98,3 +105,5 @@ Grafana's current/summary temperature cards use inclusive range colour mappings:
 Door timing is configured with `DOOR_OPEN_SECONDS`, and both channels use the same value. Grafana's door-panel descriptions show that configured delay; the timeline itself still displays the observed open/closed state immediately. Dashboard templates contain numeric environment placeholders and must be rendered with the shared limits before JSON parsing. The Grafana entrypoint does this automatically.
 
 The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.
+
+Backup settings apply to the `backup` service. After changing them, recreate it with `docker compose up -d --build backup`. The backup destination stores database credentials, phone-related alert state and telemetry; do not share or commit it. See [Backups and restore](backups.md).

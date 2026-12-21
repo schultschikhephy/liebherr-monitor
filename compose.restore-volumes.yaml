@@ -1,0 +1,15 @@
+# Optional recovery cutover AFTER a successful isolated restore and stopping that stack.
+# Merge with compose.yaml in a fresh checkout. These volumes must already exist.
+volumes:
+  influx-data:
+    external: true
+    name: liebherr-restore-check_restore-influx-data
+  influx-config:
+    external: true
+    name: liebherr-restore-check_restore-influx-config
+  grafana-data:
+    external: true
+    name: liebherr-restore-check_restore-grafana-data
+  poller-state:
+    external: true
+    name: liebherr-restore-check_restore-poller-state

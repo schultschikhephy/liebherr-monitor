@@ -5,7 +5,7 @@ Work is being delivered in this order:
 1. **Missing-data alarms:** implemented with an independent watchdog and per-channel recovery. Optional second-host server monitoring is included; deploying it requires a separate always-on host.
 2. **Consistent displayed and notification limits:** implemented. Shared software limits drive Slack/WhatsApp evaluation, dashboard colours, high/low states/counts/timelines and red dashed limit lines. The freezer's own limits remain separately labelled in grey.
 3. **Configurable temperature/door/recipient settings:** implemented in `.env`, with validated timing relationships, automatic door-continuity defaults, a credential-safe check command and independent destination tracking.
-4. **Automatic rotating backups and a verified restore procedure:** pending. Manual cold-migration documentation already exists.
+4. **Automatic rotating backups and a verified restore procedure:** implemented. Daily timezone-aware online snapshots retain 14 verified successes by default, with Slack/WhatsApp failure and recovery notifications. A real isolated restore confirmed the original temperature reference sample, both dashboards, plugin executable permissions and alert-state ownership. See [Backups and restore](backups.md).
 5. **Door-open duration, totals, opening counts and optional closed message:** pending.
 6. **Visible monitoring-health panels:** pending. The watchdog currently reports health in logs and through its read-only check command.
 7. **Persistent event and delivery history:** pending. Current incident state tracks deduplication but is not an event log.

@@ -70,6 +70,39 @@ services:
     volumes:
       - poller-state:/app/state
 
+  backup:
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *alert-settings
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_TIMEZONE: ${BACKUP_TIMEZONE:-Europe/Vienna}
+      BACKUP_RETRY_SECONDS: ${BACKUP_RETRY_SECONDS:-300}
+      BACKUP_MIN_FREE_MB: ${BACKUP_MIN_FREE_MB:-256}
+      BACKUP_TIMEOUT_SECONDS: ${BACKUP_TIMEOUT_SECONDS:-3600}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL in .env}
+      CALLMEBOT_PHONE: ${CALLMEBOT_PHONE:?Set CALLMEBOT_PHONE in .env}
+      CALLMEBOT_API_KEY: ${CALLMEBOT_API_KEY:?Set CALLMEBOT_API_KEY in .env}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - grafana-data:/sources/grafana:ro
+      - poller-state:/sources/poller-state:ro
+      - influx-config:/sources/influx-config:ro
+      - ./.env:/sources/config/.env:ro
+      - ./compose.yaml:/sources/config/compose.yaml:ro
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      grafana:
+        condition: service_started
+
   grafana:
     build: ./grafana
     restart: unless-stopped

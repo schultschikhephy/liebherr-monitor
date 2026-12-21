@@ -1,0 +1,90 @@
+# Isolated restore drill. No poller, watchdog, notifications or live volumes.
+name: liebherr-restore-check
+services:
+  restore-influxdb:
+    image: influxdb:2.7
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: restore-bootstrap
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:?Use the snapshot .env}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?Use the original snapshot operator token}
+      DOCKER_INFLUXDB_INIT_ORG: restore-bootstrap
+      DOCKER_INFLUXDB_INIT_BUCKET: restore-bootstrap
+    volumes:
+      - restore-influx-data:/var/lib/influxdb2
+      - restore-influx-config:/etc/influxdb2
+    healthcheck:
+      test: [CMD, influx, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  restore-grafana:
+    build: ./grafana
+    ports:
+      - "127.0.0.1:${RESTORE_GRAFANA_PORT:-3100}:3000"
+    environment:
+      INFLUX_URL: http://restore-influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+      TEMP_ALERT_LOW_C: ${TEMP_ALERT_LOW_C:--22}
+      TEMP_ALERT_HIGH_C: ${TEMP_ALERT_HIGH_C:--18}
+      DOOR_OPEN_SECONDS: ${DOOR_OPEN_SECONDS:-60}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_NAME: "Main Org."
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+    volumes:
+      - restore-grafana-data:/var/lib/grafana
+
+  restore-files:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    command: [python, /app/restore.py, --files]
+    volumes:
+      - ${RESTORE_SNAPSHOT:?Set RESTORE_SNAPSHOT to an absolute completed snapshot directory}:/snapshot:ro
+      - restore-grafana-data:/restore/grafana
+      - restore-poller-state:/restore/poller-state
+      - restore-saved-influx-config:/restore/influx-config
+      - restore-config:/restore/config
+
+  restore-db:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    command: [python, /app/restore.py, --influx]
+    environment:
+      INFLUX_URL: http://restore-influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - ${RESTORE_SNAPSHOT:?Set RESTORE_SNAPSHOT}:/snapshot:ro
+    depends_on:
+      restore-influxdb:
+        condition: service_healthy
+
+  verify-restore:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    command: [python, /app/restore.py, --verify]
+    environment:
+      INFLUX_URL: http://restore-influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+      GRAFANA_URL: http://restore-grafana:3000
+    volumes:
+      - ${RESTORE_SNAPSHOT:?Set RESTORE_SNAPSHOT}:/snapshot:ro
+
+volumes:
+  restore-influx-data:
+  restore-influx-config:
+  restore-grafana-data:
+  restore-poller-state:
+  restore-config:
+  restore-saved-influx-config:

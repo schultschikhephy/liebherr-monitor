@@ -2,6 +2,8 @@
 
 Copying source does not copy Docker volumes. Choose a fresh database or migrate all four volumes. Existing Windows project volume names normally begin with `liebherr_`; this repository uses `liebherr-monitor_`.
 
+For the newer automatic snapshot format, use [Backups and verified restore](backups.md). The cold-volume archives below remain a separate migration option.
+
 Stop the old deployment before the final backup and keep it stopped after switching to Debian. Running both pollers can duplicate notifications. Never use `down -v` during migration.
 
 ## Fresh history
