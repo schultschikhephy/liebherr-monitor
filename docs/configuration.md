@@ -8,6 +8,9 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | `LIEBHERR_API_TOKEN` | Optional bearer token; leave empty if the API does not require one |
 | `TEMP_ALERT_LOW_C` | Shared lower temperature boundary, inclusive alarm; default `-22` |
 | `TEMP_ALERT_HIGH_C` | Shared upper temperature boundary, inclusive alarm; default `-18` |
+| `POLL_INTERVAL` | Fridge polling delay in positive whole seconds; default `15` |
+| `DOOR_OPEN_SECONDS` | Notify after MORE than this many observed-open seconds; default `60` |
+| `DOOR_MAX_GAP_SECONDS` | Largest permitted gap between door observations; blank defaults to `max(60, 4 × POLL_INTERVAL)` |
 | `INFLUX_PASSWORD` | Initial InfluxDB admin password; at least eight characters |
 | `INFLUX_TOKEN` | Initial InfluxDB token shared by poller and Grafana |
 | `GRAFANA_PASSWORD` | Initial password for Grafana user `admin` |
@@ -17,7 +20,33 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | `WATCHDOG_STALE_SECONDS` | Missing-data alarm delay; default `120` seconds |
 | `WATCHDOG_INTERVAL_SECONDS` | Independent health check interval; default `15` seconds |
 
-The Compose file fixes organization `lh`, bucket `fridge`, retention `720d`, and polling interval `15` seconds. It requires settings for both notification channels. Nonempty placeholder or invalid values can still pass Compose validation; replace all example values and test both channels.
+The Compose file fixes organization `lh`, bucket `fridge`, and retention `720d`. It requires settings for both notification channels. Operational timings and temperature limits come from `.env`. Nonempty placeholder credentials can still pass syntax validation; replace all example values and test both channels.
+
+## Change operating settings
+
+For example, the current default policy is:
+
+```dotenv
+TEMP_ALERT_LOW_C=-22
+TEMP_ALERT_HIGH_C=-18
+POLL_INTERVAL=15
+DOOR_OPEN_SECONDS=60
+DOOR_MAX_GAP_SECONDS=
+WATCHDOG_STALE_SECONDS=120
+WATCHDOG_INTERVAL_SECONDS=15
+```
+
+Use positive whole seconds for polling, door duration and an explicit door gap. The watchdog intervals can also be fractional positive seconds. `DOOR_MAX_GAP_SECONDS` must be at least `POLL_INTERVAL`; leaving it empty adjusts it automatically when polling changes. `WATCHDOG_STALE_SECONDS` must exceed both the polling and watchdog check intervals. Keep additional margin for API delays. A longer polling interval also means slower door detection; the configured duration does not remove that sampling delay.
+
+After editing `.env`, validate without sending notifications, then recreate the services:
+
+```bash
+docker compose config --quiet
+docker compose run --rm --no-deps lh-poller python /app/settings.py --check
+docker compose up -d lh-poller watchdog grafana
+```
+
+On Debian, use `sudo docker` if required. The check command prints effective thresholds/timings and channel configuration status, never phone numbers, webhook URLs or API keys. For a newly pulled code version, build the images first with `docker compose build lh-poller watchdog grafana`. Settings take effect after container recreation; `docker compose restart` alone does not reload environment variables.
 
 Generate a different random hex value for each database/Grafana secret. On Debian, `openssl rand -hex 32` produces one value. In Windows PowerShell:
 
@@ -56,7 +85,9 @@ docker compose exec lh-poller python /app/callmebot_alert.py --test
 
 CallMeBot's free API is restricted to personal use and messages to the activated recipient. Confirm suitability with the provider for workplace use. There is no guarantee that a free hosted service remains available or free indefinitely. [Provider FAQ](https://www.callmebot.com/faq/)
 
-To switch recipients, activate the new number and replace both settings. Incident state is stored per phone number, so a newly configured recipient can receive an alarm for an existing out-of-range condition. CallMeBot receives the message text, which includes appliance model, serial number and alert information.
+To switch recipients, activate the new number and replace both settings, then recreate **both `lh-poller` and `watchdog`**. Incident state is stored per phone number, so a newly configured recipient can receive an alarm for an existing out-of-range condition. CallMeBot receives the message text, which includes appliance model, serial number and alert information.
+
+To change the Slack channel, create a webhook for that channel and replace `SLACK_WEBHOOK_URL`, then recreate both services. Recipient changes start independent tracking of a current incident. Existing incident state is preserved on the first upgrade to destination tracking; rotating only the CallMeBot key for the same phone number does not create a new recipient. Slack destination identifiers are hashed before being stored, so its secret webhook is not written into state files. Older, inactive watchdog destination flags may remain stored but are not used to send messages.
 
 ## Rule changes
 
@@ -64,6 +95,6 @@ Temperature thresholds are shared by the poller and Grafana through the same Com
 
 Grafana's current/summary temperature cards use inclusive range colour mappings: red at/beyond either software boundary, green inside. High/low alert cards and timelines derive from displayed temperature using the same inclusive comparisons. Appliance-reported upper/lower limits are shown separately in grey; they are not changed by the software policy. The freezer emergency row is appliance-reported status, not a notification delivery record. Historical summaries use today's configured software limits, not the policy that might have been in force at each historical instant.
 
-Door timing remains in `poller/slack_alert.py`; broader settings configuration is tracked separately in the roadmap. Dashboard templates contain numeric environment placeholders and must be rendered with the shared limits before JSON parsing. The Grafana entrypoint does this automatically.
+Door timing is configured with `DOOR_OPEN_SECONDS`, and both channels use the same value. Grafana's door-panel descriptions show that configured delay; the timeline itself still displays the observed open/closed state immediately. Dashboard templates contain numeric environment placeholders and must be rendered with the shared limits before JSON parsing. The Grafana entrypoint does this automatically.
 
 The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.

@@ -2,13 +2,13 @@
 import json
 import math
 import os
-import re
 import time
 from pathlib import Path
 from urllib.request import urlopen
 
 from callmebot_alert import post_message
 from slack_alert import post_webhook
+from settings import notification_settings, recipient_id, validate_service_settings
 
 
 def positive_seconds(value):
@@ -49,13 +49,9 @@ def http_source(url, clock=time.time):
 
 
 def notification_senders(env):
-    webhook = env.get("SLACK_WEBHOOK_URL", "").strip()
-    phone = env.get("CALLMEBOT_PHONE", "").strip()
-    key = env.get("CALLMEBOT_API_KEY", "").strip()
-    if not webhook or not key or not re.fullmatch(r"\+?[1-9][0-9]{6,14}", phone):
-        raise ValueError("Watchdog requires Slack and activated CallMeBot settings")
+    webhook, phone, key = notification_settings(env)
     return {
-        "Slack": lambda text: post_webhook(webhook, text),
+        "Slack-" + recipient_id(webhook): lambda text: post_webhook(webhook, text),
         "WhatsApp-" + phone.lstrip("+"): lambda text: post_message(phone, key, text),
     }
 
@@ -82,6 +78,10 @@ class Watchdog:
             self.state = {"first_started": clock(), "last_sample": None, "notified": {}}
         except (OSError, ValueError, KeyError, TypeError, AssertionError):
             raise RuntimeError("Cannot read watchdog incident state; refusing to reset it") from None
+        # Preserve existing Slack incident flags during the first routing upgrade.
+        slack_routes = [channel for channel in senders if channel.startswith("Slack-")]
+        if "Slack" in self.state["notified"] and len(slack_routes) == 1:
+            self.state["notified"].setdefault(slack_routes[0], self.state["notified"].pop("Slack"))
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -146,8 +146,9 @@ def main():
     parser.add_argument("--mode", choices=["data", "http"], default="data")
     parser.add_argument("--check", action="store_true", help="Check once without sending or changing saved state")
     args = parser.parse_args()
-    interval = positive_seconds(os.getenv("WATCHDOG_INTERVAL_SECONDS", "15"))
-    stale = positive_seconds(os.getenv("WATCHDOG_STALE_SECONDS", "120"))
+    config = validate_service_settings(os.environ, args.mode)
+    interval = config.watchdog_interval_seconds
+    stale = config.watchdog_stale_seconds
     senders = notification_senders(os.environ)
     client = None
     if args.mode == "data":

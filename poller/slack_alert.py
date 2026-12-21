@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from alert_rules import LOWER_LIMIT_C, UPPER_LIMIT_C, outside_limits
+from settings import recipient_id, runtime_settings
 
 
 def post_webhook(url, text):
@@ -24,12 +25,16 @@ def post_webhook(url, text):
 
 
 class TemperatureAlerts:
-    def __init__(self, webhook, state_path, clock=time.time, sender=post_webhook, label="Slack"):
+    def __init__(self, webhook, state_path, clock=time.time, sender=post_webhook, label="Slack",
+                 door_open_seconds=None, door_max_gap_seconds=None):
         self.webhook = webhook
         self.path = Path(state_path)
         self.clock = clock
         self.sender = sender
         self.label = label
+        config = runtime_settings(os.environ)
+        self.door_open_seconds = config.door_open_seconds if door_open_seconds is None else door_open_seconds
+        self.door_max_gap_seconds = config.door_max_gap_seconds if door_max_gap_seconds is None else door_max_gap_seconds
         self.state = {}
         self.blocked = False
         if webhook:
@@ -42,7 +47,13 @@ class TemperatureAlerts:
                 pass
             except (OSError, ValueError, InvalidOperation):
                 self.blocked = True
+                self.state = {}
                 print(f"{self.label} alerts disabled: cannot read saved alert state.", flush=True)
+        if webhook:
+            destination = recipient_id(webhook)
+            if self.state.get("recipient_id") not in (None, destination):
+                self.state = {}
+            self.state["recipient_id"] = destination
         # Discard obsolete change-based rules and the former shared cooldown.
         self.state.pop("pending_from", None)
         self.state.pop("pending_temperature", None)
@@ -88,7 +99,7 @@ class TemperatureAlerts:
             current = None
         try:
             if self.state.get("serial") != serial:
-                self.state = {"serial": serial}
+                self.state = {"serial": serial, "recipient_id": self.state.get("recipient_id")}
                 self.door_since = self.door_last_seen = None
             now = self.clock()
             temperature_event = None
@@ -101,10 +112,10 @@ class TemperatureAlerts:
                 elif not outside and alarm_sent:
                     temperature_event = "recovery"
 
-            # With 15-second polling, a gap over 60 seconds means continuity
+            # A gap beyond the configured observation window means continuity
             # is unknown. A new open interval must then be observed.
             if door != 1 or (self.door_last_seen is not None and
-                             (now - self.door_last_seen > 60 or now < self.door_last_seen)):
+                             (now - self.door_last_seen > self.door_max_gap_seconds or now < self.door_last_seen)):
                 self.door_since = None
                 self.state.pop("door_notified", None)
             if door == 1:
@@ -114,7 +125,7 @@ class TemperatureAlerts:
             else:
                 self.door_last_seen = None
             door_due = (door == 1 and self.door_since is not None and
-                        now - self.door_since > 60 and not self.state.get("door_notified"))
+                        now - self.door_since > self.door_open_seconds and not self.state.get("door_notified"))
 
             if not (door_due or temperature_event):
                 self.save()
@@ -150,7 +161,7 @@ class TemperatureAlerts:
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="Test Slack with the poller stopped.")
+    parser = argparse.ArgumentParser(description="Send a labelled Slack integration test.")
     parser.add_argument("--test", action="store_true", required=True)
     parser.parse_args()
     alerts = TemperatureAlerts(os.getenv("SLACK_WEBHOOK_URL", ""),

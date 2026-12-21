@@ -189,12 +189,12 @@ class SourceTests(unittest.TestCase):
     @patch("watchdog.post_webhook")
     @patch("watchdog.post_message")
     def test_both_channels_are_wired_independently(self, whatsapp, slack):
-        senders = notification_senders({"SLACK_WEBHOOK_URL": "fake-slack",
+        senders = notification_senders({"SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/TEST/TEST/TEST",
                                        "CALLMEBOT_PHONE": "+43123456789",
                                        "CALLMEBOT_API_KEY": "fake-key"})
         for send in senders.values():
             send("test")
-        slack.assert_called_once_with("fake-slack", "test")
+        slack.assert_called_once_with("https://hooks.slack.com/services/TEST/TEST/TEST", "test")
         whatsapp.assert_called_once_with("+43123456789", "fake-key", "test")
 
     def test_intervals_and_required_channels(self):

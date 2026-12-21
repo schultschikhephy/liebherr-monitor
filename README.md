@@ -2,9 +2,11 @@
 
 Monitor a Liebherr SmartModule Local API with InfluxDB, Grafana, Slack and WhatsApp (CallMeBot). Run the same Docker Compose stack on Windows for testing and on an always-on Debian server for deployment.
 
-The poller reads appliance identity and zone `0` every 15 seconds, stores telemetry for 720 days, and evaluates alerts. Grafana provisions **Liebherr Freezer SFFfg 4001 - Overview** and **Liebherr Freezer SFFfg 4001** automatically.
+The poller reads appliance identity and zone `0` every 15 seconds by default, stores telemetry for 720 days, and evaluates alerts. Grafana provisions **Liebherr Freezer SFFfg 4001 - Overview** and **Liebherr Freezer SFFfg 4001** automatically.
 
 ## Alert rules
+
+The values below are defaults. Temperature limits, door duration, polling/monitoring intervals and notification destinations are configured in `.env`; see [Configuration](docs/configuration.md). No source editing is needed.
 
 | Condition | Notification behavior |
 | --- | --- |
@@ -16,7 +18,7 @@ The poller reads appliance identity and zone `0` every 15 seconds, stores teleme
 
 Each event is evaluated independently for Slack and WhatsApp, with persistent per-channel incident state. There is **no 10-minute cooldown** and **no 0.1°C change alert**. A failed channel retries on subsequent observations while its condition remains applicable; the successful channel does not resend. Acceptance by a provider does not prove delivery to the phone. Network timeouts can make delivery ambiguous, so exactly-once delivery cannot be guaranteed.
 
-The first out-of-range reading can raise an alarm. The first normal reading does not send a recovery. Door timing starts at the first observed open reading; polling and API latency affect when the alert arrives. Restarting or a gap over 60 seconds restarts observation of an unconfirmed opening. An already notified opening stays suppressed until a close is observed (or continuity is lost).
+The first out-of-range reading can raise an alarm. The first normal reading does not send a recovery. Door timing starts at the first observed open reading; polling and API latency affect when the alert arrives. Restarting or a gap beyond the configured door observation window restarts observation of an unconfirmed opening. An already notified opening stays suppressed until a close is observed (or continuity is lost).
 
 Grafana and notification delivery share `TEMP_ALERT_LOW_C` / `TEMP_ALERT_HIGH_C` from the same Compose settings. Temperature cards turn red at the inclusive limits; high/low alert cards, reading counts and timelines derive from those same conditions. Red dashed history lines show notification limits. Grey dotted **Freezer Upper/Lower Limit** lines show the appliance's own configured limits separately; no appliance settings are changed. Historical panels apply the currently configured software policy, and reading counts are not counts of sent messages.
 

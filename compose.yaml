@@ -1,8 +1,13 @@
 name: liebherr-monitor
 
-x-temperature-alert-limits: &temperature-alert-limits
+x-alert-settings: &alert-settings
   TEMP_ALERT_LOW_C: ${TEMP_ALERT_LOW_C:--22}
   TEMP_ALERT_HIGH_C: ${TEMP_ALERT_HIGH_C:--18}
+  POLL_INTERVAL: ${POLL_INTERVAL:-15}
+  DOOR_OPEN_SECONDS: ${DOOR_OPEN_SECONDS:-60}
+  DOOR_MAX_GAP_SECONDS: ${DOOR_MAX_GAP_SECONDS:-}
+  WATCHDOG_STALE_SECONDS: ${WATCHDOG_STALE_SECONDS:-120}
+  WATCHDOG_INTERVAL_SECONDS: ${WATCHDOG_INTERVAL_SECONDS:-15}
 
 services:
   influxdb:
@@ -29,10 +34,9 @@ services:
     build: ./poller
     restart: unless-stopped
     environment:
-      <<: *temperature-alert-limits
+      <<: *alert-settings
       LIEBHERR_API_URL: ${LIEBHERR_API_URL:?Set LIEBHERR_API_URL in .env}
       LIEBHERR_API_TOKEN: ${LIEBHERR_API_TOKEN:-}
-      POLL_INTERVAL: "15"
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL in .env}
       SLACK_STATE_PATH: /app/state/slack.json
       CALLMEBOT_PHONE: ${CALLMEBOT_PHONE:?Set CALLMEBOT_PHONE in .env}
@@ -54,8 +58,7 @@ services:
     restart: unless-stopped
     command: [python, -u, /app/watchdog.py]
     environment:
-      WATCHDOG_INTERVAL_SECONDS: ${WATCHDOG_INTERVAL_SECONDS:-15}
-      WATCHDOG_STALE_SECONDS: ${WATCHDOG_STALE_SECONDS:-120}
+      <<: *alert-settings
       WATCHDOG_STATE_PATH: /app/state/watchdog-data.json
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL in .env}
       CALLMEBOT_PHONE: ${CALLMEBOT_PHONE:?Set CALLMEBOT_PHONE in .env}
@@ -73,7 +76,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      <<: *temperature-alert-limits
+      <<: *alert-settings
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"

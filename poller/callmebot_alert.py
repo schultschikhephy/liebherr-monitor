@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from slack_alert import TemperatureAlerts
+from settings import runtime_settings
 
 
 def post_message(phone, api_key, text):
@@ -41,8 +42,11 @@ def create_alerts(environ=None):
     def send(_target, text):
         post_message(phone, api_key, text)
 
+    config = runtime_settings(env)
     return TemperatureAlerts("callmebot" if enabled else "", state_path,
-                             sender=send, label="WhatsApp")
+                             sender=send, label="WhatsApp",
+                             door_open_seconds=config.door_open_seconds,
+                             door_max_gap_seconds=config.door_max_gap_seconds)
 
 
 if __name__ == "__main__":

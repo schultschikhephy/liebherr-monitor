@@ -855,6 +855,7 @@
         }
       ],
       "title": "Door History",
+      "description": "Door state is shown immediately; notification is sent only after more than ${DOOR_OPEN_SECONDS} seconds of observed continuous opening.",
       "type": "state-timeline"
     },
     {

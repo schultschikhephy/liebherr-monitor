@@ -9,11 +9,14 @@ docker compose ps -a
 docker compose logs --tail 80 lh-poller
 docker compose logs --tail 80 grafana
 docker compose logs --tail 40 watchdog
+docker compose exec lh-poller python /app/settings.py --check
 docker compose up -d --build
 docker compose stop
 ```
 
 After updating source with `git pull --ff-only`, run `docker compose up -d --build`. Back up data before upgrades; the stack uses version tags which may receive upstream updates. InfluxDB is kept on the 2.7 line because the dashboards use Flux.
+
+Thresholds, door duration, polling/monitoring intervals and notification destinations can be changed in `.env`. Follow the [validation and recreation steps](configuration.md#change-operating-settings); a plain container restart does not reload new settings. Watchdog settings can be checked with `docker compose exec watchdog python /app/settings.py --check --mode data`. Use `--mode http` for the external watchdog.
 
 Never run `docker compose down -v` unless you intend to delete the database, dashboards and alert state. A normal `docker compose down` preserves named volumes. Do not run volume pruning while retaining backups only in those volumes.
 

@@ -5,6 +5,7 @@ import requests
 from slack_alert import TemperatureAlerts
 from callmebot_alert import create_alerts
 from alert_rules import LOWER_LIMIT_C, UPPER_LIMIT_C
+from settings import validate_service_settings
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
 from influxdb_client.rest import ApiException
@@ -15,10 +16,8 @@ from influxdb_client.rest import ApiException
 API_URL = os.getenv("LIEBHERR_API_URL")
 API_TOKEN = os.getenv("LIEBHERR_API_TOKEN")
 
-try:
-    POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "60"))
-except ValueError as exc:
-    raise ValueError("POLL_INTERVAL must be a positive integer") from exc
+CONFIG = validate_service_settings(os.environ)
+POLL_INTERVAL = CONFIG.poll_interval
 
 INFLUX_URL = os.getenv("INFLUX_URL")
 INFLUX_TOKEN = os.getenv("INFLUX_TOKEN")
@@ -156,7 +155,7 @@ def poll_once():
 def main():
     print(f"Starting poller: interval={POLL_INTERVAL}s, API={API_URL}", flush=True)
     print(f"Alert rules: temperature >= {UPPER_LIMIT_C}C or <= {LOWER_LIMIT_C}C, one recovery when back in range; "
-          "door open > 60s; no temperature-change alerts; no cooldown.", flush=True)
+          f"door open > {CONFIG.door_open_seconds}s; no temperature-change alerts; no cooldown.", flush=True)
     print(f"Notification channels: Slack={'enabled' if slack_alerts.webhook else 'disabled'}, "
           f"WhatsApp={'enabled' if whatsapp_alerts.webhook else 'disabled'}", flush=True)
     try:

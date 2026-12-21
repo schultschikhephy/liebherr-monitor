@@ -1,6 +1,6 @@
 # Missing-data monitoring
 
-The `watchdog` container operates independently of the poller. Every 15 seconds it queries InfluxDB for the newest finite `temp_displayed` sample in `fridge_zone_state`, zone `0`, using the actual stored timestamp. This deployment assumes one appliance per bucket. The poller refuses to store missing or non-finite temperature values as zero.
+The `watchdog` container operates independently of the poller. Every 15 seconds by default it queries InfluxDB for the newest finite `temp_displayed` sample in `fridge_zone_state`, zone `0`, using the actual stored timestamp. This deployment assumes one appliance per bucket. The poller refuses to store missing or non-finite temperature values as zero.
 
 ## Alarm and recovery
 
@@ -20,6 +20,8 @@ Set `.env` values to change the timing:
 WATCHDOG_STALE_SECONDS=120
 WATCHDOG_INTERVAL_SECONDS=15
 ```
+
+The stale limit must exceed `POLL_INTERVAL` and `WATCHDOG_INTERVAL_SECONDS`; invalid combinations fail validation. When changing the poll interval, recreate the poller and watchdog together so both use the same timing settings.
 
 Recreate the watchdog to apply changes:
 
