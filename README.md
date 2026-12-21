@@ -46,7 +46,7 @@ Open `http://localhost:3000` on the host or `http://SERVER_IP:3000` from another
 
 ## Test notifications
 
-These commands send real messages labelled `TEST` without altering alarm state:
+These commands send real messages labelled `TEST`, including a Slack `@channel` mention, without altering alarm state:
 
 ```bash
 docker compose exec lh-poller python /app/slack_alert.py --test
@@ -64,6 +64,7 @@ The host must reach the fridge API and have outbound HTTPS access to Slack and C
 - [Dashboard health, missing-data watchdog and optional external server monitoring](docs/monitoring.md)
 - [Automatic backups, retention and isolated restore](docs/backups.md)
 - [Door duration, total open time and opening counts](docs/door-statistics.md)
+- [Time outside limits and downloadable monthly reports](docs/monthly-reports.md)
 - [Requested improvements and implementation status](docs/roadmap.md)
 
 Run the unit tests locally with Python 3.11 or newer; these tests use mocked notification services and do not send messages:
@@ -71,6 +72,7 @@ Run the unit tests locally with Python 3.11 or newer; these tests use mocked not
 ```bash
 python -m unittest discover -s poller -p "test_*.py"
 python -m unittest discover -s backup -p "test_*.py"
+python -m unittest discover -s reports -p "test_*.py"
 ```
 
 ## Source and license

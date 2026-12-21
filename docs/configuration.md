@@ -26,6 +26,8 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | `BACKUP_RETRY_SECONDS` | Delay before retrying a failed backup job; default `300` |
 | `BACKUP_MIN_FREE_MB` | Required free space before starting a snapshot; default `256` MB |
 | `BACKUP_TIMEOUT_SECONDS` | Native InfluxDB backup deadline; default `3600` seconds |
+| `REPORT_TIMEZONE` | Calendar timezone for monthly/daily reports; default `Europe/Vienna` |
+| `REPORT_MAX_GAP_SECONDS` | Maximum accepted interval for temperature durations/reports; blank follows `DOOR_MAX_GAP_SECONDS` |
 
 The Compose file fixes organization `lh`, bucket `fridge`, and retention `720d`. It requires settings for both notification channels. Operational timings and temperature limits come from `.env`. Nonempty placeholder credentials can still pass syntax validation; replace all example values and test both channels.
 
@@ -50,10 +52,10 @@ After editing `.env`, validate without sending notifications, then recreate the 
 ```bash
 docker compose config --quiet
 docker compose run --rm --no-deps lh-poller python /app/settings.py --check
-docker compose up -d lh-poller watchdog grafana backup
+docker compose up -d lh-poller watchdog grafana backup reports gateway
 ```
 
-On Debian, use `sudo docker` if required. The check command prints effective thresholds/timings and channel configuration status, never phone numbers, webhook URLs or API keys. For a newly pulled code version, build the images first with `docker compose build lh-poller watchdog grafana backup`. Settings take effect after container recreation; `docker compose restart` alone does not reload environment variables.
+On Debian, use `sudo docker` if required. The check command prints effective thresholds/timings and channel configuration status, never phone numbers, webhook URLs or API keys. For a newly pulled code version, build the images first with `docker compose build lh-poller watchdog grafana backup reports gateway`. Settings take effect after container recreation; `docker compose restart` alone does not reload environment variables.
 
 Generate a different random hex value for each database/Grafana secret. On Debian, `openssl rand -hex 32` produces one value. In Windows PowerShell:
 
@@ -78,6 +80,8 @@ To require authentication for viewing again, change `GF_AUTH_ANONYMOUS_ENABLED` 
 
 See [Slack's webhook documentation](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/). Treat the URL as a password. Do not paste it into logs, issues or commits.
 
+Every Slack message sent through this project now starts with the actual `<!channel>` mention (displayed as `@channel`), including temperature/door alerts, recoveries, monitoring/backup messages and manual tests. Appliance text is escaped so it cannot inject another mention. WhatsApp text is unchanged. Slack channel/workspace permissions and recipient notification settings still apply: this cannot force a notification through a muted conversation or paused notifications. To receive channel mentions, recipients must allow them in Slack. See [Slack channel mentions](https://slack.com/help/articles/202009646-Notify-a-channel-or-workspace) and [muted conversations](https://slack.com/help/articles/204411433-Mute-channels-and-direct-messages).
+
 ## WhatsApp through CallMeBot
 
 1. Follow the [current CallMeBot activation instructions](https://www.callmebot.com/blog/free-api-whatsapp-messages/); use the current bot contact number shown there.
@@ -98,7 +102,7 @@ To change the Slack channel, create a webhook for that channel and replace `SLAC
 
 ## Rule changes
 
-Temperature thresholds are shared by the poller and Grafana through the same Compose anchor. Set `TEMP_ALERT_LOW_C` / `TEMP_ALERT_HIGH_C` in `.env`, then recreate both services with `docker compose up -d --build lh-poller grafana`. The lower value must be less than the upper value; values must be finite numbers. Alarms include the boundary itself; recovery is strictly inside. Temperatures reported in Fahrenheit are converted to Celsius before notification evaluation.
+Temperature thresholds are shared by the poller and Grafana through the same Compose anchor. Set `TEMP_ALERT_LOW_C` / `TEMP_ALERT_HIGH_C` in `.env`, then recreate the poller, Grafana and reports with `docker compose up -d --build lh-poller grafana reports`. The lower value must be less than the upper value; values must be finite numbers. Alarms include the boundary itself; recovery is strictly inside. Temperatures reported in Fahrenheit are converted to Celsius before notification evaluation.
 
 Grafana's current/summary temperature cards use inclusive range colour mappings: red at/beyond either software boundary, green inside. High/low alert cards and timelines derive from displayed temperature using the same inclusive comparisons. Appliance-reported upper/lower limits are shown separately in grey; they are not changed by the software policy. The freezer emergency row is appliance-reported status, not a notification delivery record. Historical summaries use today's configured software limits, not the policy that might have been in force at each historical instant.
 
@@ -111,3 +115,5 @@ The separate `watchdog` service checks the most recent valid stored sample in th
 Both dashboards show current monitoring health independent of the historical time picker. Grafana uses `WATCHDOG_STALE_SECONDS` for reading freshness, and detects an old watchdog heartbeat after `max(60, 4 * WATCHDOG_INTERVAL_SECONDS)` seconds. Recreate Grafana together with the watchdog after timing changes. These cards confirm data/check freshness, not notification delivery.
 
 Backup settings apply to the `backup` service. After changing them, recreate it with `docker compose up -d --build backup`. The backup destination stores database credentials, phone-related alert state and telemetry; do not share or commit it. See [Backups and restore](backups.md).
+
+Reports use the shared temperature limits and `REPORT_MAX_GAP_SECONDS`; rebuild/recreate `reports` and `grafana` after changes. See [Monthly reports](monthly-reports.md). The `gateway` serves both dashboards and reports on the existing port 3000.

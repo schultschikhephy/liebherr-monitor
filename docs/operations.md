@@ -10,6 +10,8 @@ docker compose logs --tail 80 lh-poller
 docker compose logs --tail 80 grafana
 docker compose logs --tail 40 watchdog
 docker compose logs --tail 40 backup
+docker compose logs --tail 40 reports
+docker compose logs --tail 40 gateway
 docker compose exec lh-poller python /app/settings.py --check
 docker compose up -d --build
 docker compose stop
@@ -23,7 +25,7 @@ Never run `docker compose down -v` unless you intend to delete the database, das
 
 ## Grafana is unavailable
 
-- Check `docker compose ps -a` and Grafana logs first.
+- Check `docker compose ps -a`, Grafana logs and gateway logs first. The gateway now owns port 3000.
 - On the server use `http://localhost:3000`; from another PC use `http://SERVER_IP:3000`.
 - Check for another service occupying port 3000 and inspect network/firewall rules.
 - An `exec ... grafana-entrypoint.sh: no such file or directory` error can mean Windows line endings in the script. This repository sets LF in `.gitattributes` and strips CRLF during the Grafana image build. Rebuild with `docker compose build --no-cache grafana` and recreate Grafana.
@@ -57,3 +59,7 @@ There is no application cooldown. Failed sends can retry on subsequent polls whi
 The Compose project name is `liebherr-monitor`, so the default volume names begin with `liebherr-monitor_`. Inspect actual mounts before backing up. Keep backups private: they contain credentials and telemetry. A consistent cold backup and restore procedure is in [Migration](migration.md).
 
 Automatic online backups now run in the separate `backup` service. It writes completed verified snapshots under `BACKUP_DIR` and retains the latest `BACKUP_KEEP` successful snapshots. Use `docker compose exec backup python /app/backup.py --status` for a credential-safe summary, or `--once` for a manual backup using the same lock as the scheduler. Read [Backups and restore](backups.md) before recovery. Never run backup/restore commands from an unrelated Compose project.
+
+## Monthly reports
+
+Use the dashboard link or `/reports/` on the same host/port. Choose a month and download CSV. Report data is reconstructed from retained readings, with unknown time and coverage shown explicitly. A report error should be investigated through `docker compose logs --tail 40 reports`; Grafana data remains served independently through the gateway. See [Monthly reports](monthly-reports.md).

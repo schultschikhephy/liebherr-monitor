@@ -8,6 +8,7 @@ x-alert-settings: &alert-settings
   DOOR_MAX_GAP_SECONDS: ${DOOR_MAX_GAP_SECONDS:-}
   WATCHDOG_STALE_SECONDS: ${WATCHDOG_STALE_SECONDS:-120}
   WATCHDOG_INTERVAL_SECONDS: ${WATCHDOG_INTERVAL_SECONDS:-15}
+  REPORT_MAX_GAP_SECONDS: ${REPORT_MAX_GAP_SECONDS:-}
 
 services:
   influxdb:
@@ -103,11 +104,34 @@ services:
       grafana:
         condition: service_started
 
-  grafana:
-    build: ./grafana
+  reports:
+    build:
+      context: .
+      dockerfile: reports/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *alert-settings
+      REPORT_TIMEZONE: ${REPORT_TIMEZONE:-Europe/Vienna}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    depends_on:
+      influxdb:
+        condition: service_healthy
+
+  gateway:
+    build: ./gateway
     restart: unless-stopped
     ports:
       - "3000:3000"
+    depends_on:
+      - grafana
+      - reports
+
+  grafana:
+    build: ./grafana
+    restart: unless-stopped
     environment:
       <<: *alert-settings
       GF_SECURITY_ADMIN_USER: admin

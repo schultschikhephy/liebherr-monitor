@@ -15,7 +15,16 @@
       "pluginName": "InfluxDB"
     }
   ],
-  "links": [],
+  "links": [
+    {
+      "title": "Monthly reports / CSV",
+      "type": "link",
+      "url": "/reports/",
+      "targetBlank": true,
+      "icon": "external link",
+      "tooltip": "Calendar-month summaries, coverage and CSV downloads"
+    }
+  ],
   "panels": [
     {
       "datasource": {
@@ -809,6 +818,222 @@
         "defaults": {
           "color": {
             "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "decimals": 0,
+          "unit": "s",
+          "displayName": "Time Outside Limits",
+          "noValue": "No observed intervals"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "id": 40,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"date\"\nimport \"math\"\n\nfrom(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: date.sub(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), from: v.timeRangeStart), stop: date.add(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), to: v.timeRangeStop))\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r.zone == \"0\" and r._field == \"temp_displayed\")\n  |> filter(fn: (r) => r._time <= now())\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if math.isNaN(f: float(v: r._value)) or math.isInf(f: float(v: r._value), sign: 0) then 3 else if r._value <= float(v: ${TEMP_ALERT_LOW_C}) then 2 else if r._value >= float(v: ${TEMP_ALERT_HIGH_C}) then 1 else 0}))\n  |> duplicate(column: \"_value\", as: \"current_state\")\n  |> difference(keepFirst: true)\n  |> elapsed(unit: 1ns)\n  |> filter(fn: (r) => exists r._value and r.elapsed > 0 and r.elapsed <= int(v: float(v: ${REPORT_MAX_GAP_SECONDS}) * 1000000000.0) and r.current_state != 3 and r.current_state - r._value != 3)\n  |> map(fn: (r) => {\n      previous = r.current_state - r._value\n      begin = time(v: int(v: r._time) - r.elapsed)\n      a = if begin < v.timeRangeStart then v.timeRangeStart else begin\n      b = if r._time > v.timeRangeStop then v.timeRangeStop else r._time\n      seconds = float(v: int(v: b) - int(v: a)) / 1000000000.0\n      return {r with _value: if seconds > 0.0 and previous != 0 then seconds else 0.0}\n  })\n  |> group()\n  |> sum()",
+          "refId": "A"
+        }
+      ],
+      "title": "Time Outside Limits",
+      "type": "stat",
+      "description": "Estimated seconds in the selected range, classified by the previous reading. Inclusive software limits. Only finite endpoint pairs within ${REPORT_MAX_GAP_SECONDS}s count; unknown gaps are excluded. Data predating this update is supported. Download calendar-month details from Monthly reports."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "decimals": 0,
+          "unit": "s",
+          "displayName": "High Temperature Time",
+          "noValue": "No observed intervals"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "id": 41,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"date\"\nimport \"math\"\n\nfrom(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: date.sub(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), from: v.timeRangeStart), stop: date.add(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), to: v.timeRangeStop))\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r.zone == \"0\" and r._field == \"temp_displayed\")\n  |> filter(fn: (r) => r._time <= now())\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if math.isNaN(f: float(v: r._value)) or math.isInf(f: float(v: r._value), sign: 0) then 3 else if r._value <= float(v: ${TEMP_ALERT_LOW_C}) then 2 else if r._value >= float(v: ${TEMP_ALERT_HIGH_C}) then 1 else 0}))\n  |> duplicate(column: \"_value\", as: \"current_state\")\n  |> difference(keepFirst: true)\n  |> elapsed(unit: 1ns)\n  |> filter(fn: (r) => exists r._value and r.elapsed > 0 and r.elapsed <= int(v: float(v: ${REPORT_MAX_GAP_SECONDS}) * 1000000000.0) and r.current_state != 3 and r.current_state - r._value != 3)\n  |> map(fn: (r) => {\n      previous = r.current_state - r._value\n      begin = time(v: int(v: r._time) - r.elapsed)\n      a = if begin < v.timeRangeStart then v.timeRangeStart else begin\n      b = if r._time > v.timeRangeStop then v.timeRangeStop else r._time\n      seconds = float(v: int(v: b) - int(v: a)) / 1000000000.0\n      return {r with _value: if seconds > 0.0 and previous == 1 then seconds else 0.0}\n  })\n  |> group()\n  |> sum()",
+          "refId": "A"
+        }
+      ],
+      "title": "High Temperature Time",
+      "type": "stat",
+      "description": "Estimated seconds in the selected range, classified by the previous reading. Inclusive software limits. Only finite endpoint pairs within ${REPORT_MAX_GAP_SECONDS}s count; unknown gaps are excluded. Data predating this update is supported. Download calendar-month details from Monthly reports."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "decimals": 0,
+          "unit": "s",
+          "displayName": "Low Temperature Time",
+          "noValue": "No observed intervals"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "id": 42,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"date\"\nimport \"math\"\n\nfrom(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: date.sub(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), from: v.timeRangeStart), stop: date.add(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), to: v.timeRangeStop))\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r.zone == \"0\" and r._field == \"temp_displayed\")\n  |> filter(fn: (r) => r._time <= now())\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if math.isNaN(f: float(v: r._value)) or math.isInf(f: float(v: r._value), sign: 0) then 3 else if r._value <= float(v: ${TEMP_ALERT_LOW_C}) then 2 else if r._value >= float(v: ${TEMP_ALERT_HIGH_C}) then 1 else 0}))\n  |> duplicate(column: \"_value\", as: \"current_state\")\n  |> difference(keepFirst: true)\n  |> elapsed(unit: 1ns)\n  |> filter(fn: (r) => exists r._value and r.elapsed > 0 and r.elapsed <= int(v: float(v: ${REPORT_MAX_GAP_SECONDS}) * 1000000000.0) and r.current_state != 3 and r.current_state - r._value != 3)\n  |> map(fn: (r) => {\n      previous = r.current_state - r._value\n      begin = time(v: int(v: r._time) - r.elapsed)\n      a = if begin < v.timeRangeStart then v.timeRangeStart else begin\n      b = if r._time > v.timeRangeStop then v.timeRangeStop else r._time\n      seconds = float(v: int(v: b) - int(v: a)) / 1000000000.0\n      return {r with _value: if seconds > 0.0 and previous == 2 then seconds else 0.0}\n  })\n  |> group()\n  |> sum()",
+          "refId": "A"
+        }
+      ],
+      "title": "Low Temperature Time",
+      "type": "stat",
+      "description": "Estimated seconds in the selected range, classified by the previous reading. Inclusive software limits. Only finite endpoint pairs within ${REPORT_MAX_GAP_SECONDS}s count; unknown gaps are excluded. Data predating this update is supported. Download calendar-month details from Monthly reports."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "unit": "s",
+          "displayName": "Observed Temperature Time",
+          "noValue": "No observed intervals"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "id": 43,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"date\"\nimport \"math\"\n\nfrom(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: date.sub(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), from: v.timeRangeStart), stop: date.add(d: duration(v: \"${REPORT_MAX_GAP_SECONDS}s\"), to: v.timeRangeStop))\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r.zone == \"0\" and r._field == \"temp_displayed\")\n  |> filter(fn: (r) => r._time <= now())\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if math.isNaN(f: float(v: r._value)) or math.isInf(f: float(v: r._value), sign: 0) then 3 else if r._value <= float(v: ${TEMP_ALERT_LOW_C}) then 2 else if r._value >= float(v: ${TEMP_ALERT_HIGH_C}) then 1 else 0}))\n  |> duplicate(column: \"_value\", as: \"current_state\")\n  |> difference(keepFirst: true)\n  |> elapsed(unit: 1ns)\n  |> filter(fn: (r) => exists r._value and r.elapsed > 0 and r.elapsed <= int(v: float(v: ${REPORT_MAX_GAP_SECONDS}) * 1000000000.0) and r.current_state != 3 and r.current_state - r._value != 3)\n  |> map(fn: (r) => {\n      previous = r.current_state - r._value\n      begin = time(v: int(v: r._time) - r.elapsed)\n      a = if begin < v.timeRangeStart then v.timeRangeStart else begin\n      b = if r._time > v.timeRangeStop then v.timeRangeStop else r._time\n      seconds = float(v: int(v: b) - int(v: a)) / 1000000000.0\n      return {r with _value: if seconds > 0.0 and true then seconds else 0.0}\n  })\n  |> group()\n  |> sum()",
+          "refId": "A"
+        }
+      ],
+      "title": "Observed Temperature Time",
+      "type": "stat",
+      "description": "Estimated seconds in the selected range, classified by the previous reading. Inclusive software limits. Only finite endpoint pairs within ${REPORT_MAX_GAP_SECONDS}s count; unknown gaps are excluded. Data predating this update is supported. Download calendar-month details from Monthly reports."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
             "fixedColor": "blue"
           },
           "decimals": 0,
@@ -822,7 +1047,7 @@
         "h": 4,
         "w": 8,
         "x": 0,
-        "y": 8
+        "y": 12
       },
       "id": 20,
       "options": {
@@ -876,7 +1101,7 @@
         "h": 4,
         "w": 8,
         "x": 8,
-        "y": 8
+        "y": 12
       },
       "id": 21,
       "options": {
@@ -930,7 +1155,7 @@
         "h": 4,
         "w": 8,
         "x": 16,
-        "y": 8
+        "y": 12
       },
       "id": 22,
       "options": {
@@ -1131,7 +1356,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 12
+        "y": 16
       },
       "id": 7,
       "options": {
@@ -1238,7 +1463,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 22
+        "y": 26
       },
       "id": 8,
       "options": {
@@ -1335,7 +1560,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 22
+        "y": 26
       },
       "id": 9,
       "options": {
@@ -1396,6 +1621,6 @@
   "timezone": "browser",
   "title": "Liebherr Freezer SFFfg 4001 - Overview",
   "uid": "liebherr-fridge-overview",
-  "version": 3,
+  "version": 4,
   "description": "Slack and WhatsApp temperature alarms: at or below ${TEMP_ALERT_LOW_C}°C, or at or above ${TEMP_ALERT_HIGH_C}°C. Recovery strictly inside those limits. Freezer-reported limits and emergency status are separate."
 }

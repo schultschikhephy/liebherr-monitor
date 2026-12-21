@@ -11,7 +11,10 @@ from settings import recipient_id, runtime_settings
 
 
 def post_webhook(url, text):
-    request = Request(url, data=json.dumps({"text": text, "mrkdwn": False}).encode(),
+    # Escape external appliance text; only our intentional channel mention is parsed.
+    escaped = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    request = Request(url, data=json.dumps({"text": "<!channel>\n" + escaped, "mrkdwn": True,
+                                          "unfurl_links": False, "unfurl_media": False}).encode(),
                       headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urlopen(request, timeout=10) as response:
