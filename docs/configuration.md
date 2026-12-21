@@ -104,6 +104,8 @@ Grafana's current/summary temperature cards use inclusive range colour mappings:
 
 Door timing is configured with `DOOR_OPEN_SECONDS`, and both channels use the same value. Grafana's door-panel descriptions show that configured delay; the timeline itself still displays the observed open/closed state immediately. Dashboard templates contain numeric environment placeholders and must be rendered with the shared limits before JSON parsing. The Grafana entrypoint does this automatically.
 
+Both dashboards also show [door duration, total open time and opening counts](door-statistics.md). `DOOR_MAX_GAP_SECONDS` bounds continuity for these statistics and freshness for the current-duration card; recreate the poller and Grafana after changing it. No door-closed messages are sent.
+
 The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.
 
 Backup settings apply to the `backup` service. After changing them, recreate it with `docker compose up -d --build backup`. The backup destination stores database credentials, phone-related alert state and telemetry; do not share or commit it. See [Backups and restore](backups.md).

@@ -302,25 +302,13 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "decimals": 0,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "yellow",
-                "value": 1
-              }
-            ]
-          },
-          "unit": "none",
-          "displayName": "Readings with Door Open"
+          "unit": "short",
+          "displayName": "Door Openings",
+          "noValue": "No observations"
         },
         "overrides": []
       },
@@ -352,12 +340,13 @@
             "type": "influxdb",
             "uid": "${DS_INFLUXDB}"
           },
-          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"door\")\n  |> sum()",
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_door_metrics\" and r.zone == \"0\" and r._field == \"openings_delta\")\n  |> group()\n  |> sum()",
           "refId": "A"
         }
       ],
-      "title": "Readings with Door Open",
-      "type": "stat"
+      "title": "Door Openings",
+      "type": "stat",
+      "description": "Observed closed-to-open transitions in the selected time range; startup in an open state and gaps do not count as an opening. Statistics start with this feature; no historical backfill. No door-closed notification is sent."
     },
     {
       "datasource": {
@@ -565,6 +554,114 @@
       "fieldConfig": {
         "defaults": {
           "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "unit": "s",
+          "displayName": "Current Door Open Duration",
+          "noValue": "No observations"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 20,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: -${DOOR_MAX_GAP_SECONDS}s)\n  |> filter(fn: (r) => r._measurement == \"fridge_door_metrics\" and r.zone == \"0\" and r._field == \"current_open_seconds\")\n  |> group()\n  |> last()",
+          "refId": "A"
+        }
+      ],
+      "title": "Current Door Open Duration",
+      "type": "stat",
+      "description": "Latest continuously observed opening; zero when closed. Independent of the selected history range. No value when the last door observation is older than ${DOOR_MAX_GAP_SECONDS}s. Statistics start with this feature; no historical backfill. No door-closed notification is sent."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "unit": "s",
+          "displayName": "Total Door Open Time",
+          "noValue": "No observations"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 21,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"fridge_door_metrics\" and r.zone == \"0\" and r._field == \"open_seconds_delta\")\n  |> group()\n  |> sum()",
+          "refId": "A"
+        }
+      ],
+      "title": "Total Door Open Time",
+      "type": "stat",
+      "description": "Estimated open time in the selected range. Only intervals between known readings within the configured observation gap are counted. Intervals are attributed to their ending timestamp. Statistics start with this feature; no historical backfill. No door-closed notification is sent."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
             "mode": "palette-classic"
           },
           "custom": {
@@ -726,7 +823,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 12
       },
       "id": 9,
       "options": {
@@ -833,7 +930,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 23
       },
       "id": 10,
       "options": {
@@ -930,7 +1027,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 23
       },
       "id": 11,
       "options": {
@@ -991,6 +1088,6 @@
   "timezone": "browser",
   "title": "Liebherr Freezer SFFfg 4001",
   "uid": "liebherr-fridge-operations",
-  "version": 1,
+  "version": 2,
   "description": "Slack and WhatsApp temperature alarms: at or below ${TEMP_ALERT_LOW_C}°C, or at or above ${TEMP_ALERT_HIGH_C}°C. Recovery strictly inside those limits. Freezer-reported limits and emergency status are separate."
 }

@@ -234,6 +234,20 @@ class AlertTests(unittest.TestCase):
         self.assertEqual(len(self.sent), 3)
         self.assertIn("Door", self.sent[2])
 
+    def test_door_closing_sends_no_message_on_either_channel(self):
+        for label in ["Slack", "WhatsApp"]:
+            messages = []
+            alert = TemperatureAlerts("fake-destination", self.path.with_name(label + ".json"),
+                                      lambda: self.now, lambda url, text: messages.append(text), label=label)
+            for seconds in [0, 15, 30, 45, 60, 75]:
+                self.now = 10000 + seconds
+                alert.observe(-20, "model", "serial", door=1)
+            self.assertEqual(len(messages), 1)
+            for seconds in [90, 105]:
+                self.now = 10000 + seconds
+                alert.observe(-20, "model", "serial", door=0)
+            self.assertEqual(len(messages), 1)
+
     def test_door_alert_does_not_require_valid_temperature(self):
         for seconds in [0, 15, 30, 45, 60, 75]:
             self.door_sample(seconds, temperature=None)

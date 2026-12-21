@@ -6,6 +6,7 @@ from slack_alert import TemperatureAlerts
 from callmebot_alert import create_alerts
 from alert_rules import LOWER_LIMIT_C, UPPER_LIMIT_C
 from settings import validate_service_settings
+from door_metrics import DoorMetrics
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
 from influxdb_client.rest import ApiException
@@ -55,6 +56,15 @@ slack_alerts = TemperatureAlerts(
     os.getenv("SLACK_STATE_PATH", "/app/state/slack.json"),
 )
 whatsapp_alerts = create_alerts()
+door_metrics = DoorMetrics("/app/state/door-metrics.json", CONFIG.door_max_gap_seconds)
+
+
+def write_door_metrics(sample):
+    point = (Point("fridge_door_metrics").tag("device_serial", sample["serial"])
+             .tag("model", sample["model"]).tag("zone", "0").time(sample["time_ns"]))
+    for name, value in sample["fields"].items():
+        point.field(name, value)
+    write_api.write(bucket=INFLUX_BUCKET, org=INFLUX_ORG, record=point)
 
 # -----------------------------------------
 # Helpers
@@ -104,6 +114,7 @@ def poll_once():
     model = appliance_info.get("name", "unknown")
 
     temp = zone_state.get("temperature", {})
+    door_metrics.observe(zone_state.get("door"), model, serial, write_door_metrics)
     slack_alerts.observe(temp.get("displayed"), model, serial, temp.get("unit", 0),
                          door=zone_state.get("door"))
     whatsapp_alerts.observe(temp.get("displayed"), model, serial, temp.get("unit", 0),
@@ -129,7 +140,6 @@ def poll_once():
         .field("temp_displayed", as_float(temp.get("displayed")))
         # Everything else int, EXCEPT the ones that are already float in Influx
         .field("temp_setpoint", as_int(temp.get("setpoint")))
-        .field("door", as_int(zone_state.get("door", 0)))
         .field("upper_alarm_state", as_int(upper.get("state", 0)))
         # Influx already has this as FLOAT -> keep it float
         .field("upper_alarm_limit", as_float(upper.get("limit")))
@@ -142,6 +152,8 @@ def poll_once():
         .field("powerfail_lower", as_int(power.get("lower", {}).get("temperature", {}).get("value")))
         .field("emergency_alarm", as_int(zone_state.get("emergencyAlarm", {}).get("state", 0)))
     )
+    if type(zone_state.get("door")) is int and zone_state["door"] in (0, 1):
+        point.field("door", zone_state["door"])
 
     try:
         write_api.write(bucket=INFLUX_BUCKET, org=INFLUX_ORG, record=point)
