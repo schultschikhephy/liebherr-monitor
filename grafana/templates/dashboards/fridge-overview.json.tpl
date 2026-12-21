@@ -46,7 +46,8 @@
               }
             ]
           },
-          "unit": "celsius"
+          "unit": "celsius",
+          "displayName": "Current Temperature"
         },
         "overrides": []
       },
@@ -114,7 +115,8 @@
               }
             ]
           },
-          "unit": "celsius"
+          "unit": "celsius",
+          "displayName": "Target Temperature"
         },
         "overrides": []
       },
@@ -150,7 +152,7 @@
           "refId": "A"
         }
       ],
-      "title": "Temp Setpoint",
+      "title": "Target Temperature",
       "type": "stat"
     },
     {
@@ -191,7 +193,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Door Status"
         },
         "overrides": []
       },
@@ -227,7 +230,7 @@
           "refId": "A"
         }
       ],
-      "title": "Door",
+      "title": "Door Status",
       "type": "stat"
     },
     {
@@ -268,7 +271,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "High Temperature Alarm"
         },
         "overrides": []
       },
@@ -304,7 +308,7 @@
           "refId": "A"
         }
       ],
-      "title": "Upper Alarm",
+      "title": "High Temperature Alarm",
       "type": "stat"
     },
     {
@@ -345,7 +349,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Low Temperature Alarm"
         },
         "overrides": []
       },
@@ -381,7 +386,7 @@
           "refId": "A"
         }
       ],
-      "title": "Lower Alarm",
+      "title": "Low Temperature Alarm",
       "type": "stat"
     },
     {
@@ -422,7 +427,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Emergency Alarm"
         },
         "overrides": []
       },
@@ -496,7 +502,56 @@
           },
           "unit": "celsius"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Temperature"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Target Temperature"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Upper Alarm Limit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lower Alarm Limit"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 9,
@@ -551,7 +606,7 @@
           "refId": "D"
         }
       ],
-      "title": "Temperature Trend",
+      "title": "Temperature History",
       "type": "timeseries"
     },
     {
@@ -579,7 +634,8 @@
               "type": "value"
             }
           ],
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Door Status"
         },
         "overrides": []
       },
@@ -601,7 +657,7 @@
           "refId": "A"
         }
       ],
-      "title": "Door State Timeline",
+      "title": "Door History",
       "type": "state-timeline"
     },
     {
@@ -631,7 +687,44 @@
           ],
           "unit": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "High Temperature Alarm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Low Temperature Alarm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Emergency Alarm"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 6,
@@ -667,7 +760,7 @@
           "refId": "C"
         }
       ],
-      "title": "Alarm State Timeline",
+      "title": "Alarm History",
       "type": "state-timeline"
     }
   ],
@@ -688,7 +781,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Liebherr Fridge - Overview",
+  "title": "Liebherr Freezer SFFfg 4001 - Overview",
   "uid": "liebherr-fridge-overview",
   "version": 1
 }

@@ -29,7 +29,8 @@
           },
           "decimals": 1,
           "mappings": [],
-          "unit": "celsius"
+          "unit": "celsius",
+          "displayName": "Average Temperature"
         },
         "overrides": []
       },
@@ -80,7 +81,8 @@
           },
           "decimals": 1,
           "mappings": [],
-          "unit": "celsius"
+          "unit": "celsius",
+          "displayName": "Minimum Temperature"
         },
         "overrides": []
       },
@@ -131,7 +133,8 @@
           },
           "decimals": 1,
           "mappings": [],
-          "unit": "celsius"
+          "unit": "celsius",
+          "displayName": "Maximum Temperature"
         },
         "overrides": []
       },
@@ -182,7 +185,8 @@
           },
           "decimals": 0,
           "mappings": [],
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Temperature Readings"
         },
         "overrides": []
       },
@@ -218,7 +222,7 @@
           "refId": "A"
         }
       ],
-      "title": "Samples in Range",
+      "title": "Temperature Readings",
       "type": "stat"
     },
     {
@@ -246,7 +250,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Readings with Door Open"
         },
         "overrides": []
       },
@@ -282,7 +287,7 @@
           "refId": "A"
         }
       ],
-      "title": "Door-Open Samples",
+      "title": "Readings with Door Open",
       "type": "stat"
     },
     {
@@ -310,7 +315,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Readings with High Temperature Alarm"
         },
         "overrides": []
       },
@@ -346,7 +352,7 @@
           "refId": "A"
         }
       ],
-      "title": "Upper Alarm Samples",
+      "title": "Readings with High Temperature Alarm",
       "type": "stat"
     },
     {
@@ -374,7 +380,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Readings with Low Temperature Alarm"
         },
         "overrides": []
       },
@@ -410,7 +417,7 @@
           "refId": "A"
         }
       ],
-      "title": "Lower Alarm Samples",
+      "title": "Readings with Low Temperature Alarm",
       "type": "stat"
     },
     {
@@ -438,7 +445,8 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Readings with Emergency Alarm"
         },
         "overrides": []
       },
@@ -474,7 +482,7 @@
           "refId": "A"
         }
       ],
-      "title": "Emergency Alarm Samples",
+      "title": "Readings with Emergency Alarm",
       "type": "stat"
     },
     {
@@ -499,7 +507,56 @@
           "mappings": [],
           "unit": "celsius"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Temperature"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Target Temperature"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Upper Alarm Limit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lower Alarm Limit"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 10,
@@ -554,7 +611,7 @@
           "refId": "D"
         }
       ],
-      "title": "Temperature Trend",
+      "title": "Temperature History",
       "type": "timeseries"
     },
     {
@@ -582,7 +639,8 @@
               "type": "value"
             }
           ],
-          "unit": "none"
+          "unit": "none",
+          "displayName": "Door Status"
         },
         "overrides": []
       },
@@ -604,7 +662,7 @@
           "refId": "A"
         }
       ],
-      "title": "Door State Timeline",
+      "title": "Door History",
       "type": "state-timeline"
     },
     {
@@ -634,7 +692,44 @@
           ],
           "unit": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "High Temperature Alarm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Low Temperature Alarm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Emergency Alarm"
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 6,
@@ -670,7 +765,7 @@
           "refId": "C"
         }
       ],
-      "title": "Alarm State Timeline",
+      "title": "Alarm History",
       "type": "state-timeline"
     }
   ],
@@ -691,7 +786,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "Liebherr Fridge - Operations",
+  "title": "Liebherr Freezer SFFfg 4001",
   "uid": "liebherr-fridge-operations",
   "version": 1
 }

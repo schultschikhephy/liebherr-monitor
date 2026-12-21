@@ -1,9 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: Liebherr Fridge
+  - name: Liebherr Freezer
     orgId: 1
-    folder: Liebherr Fridge
+    folder: Liebherr Freezer
     type: file
     disableDeletion: false
     updateIntervalSeconds: 10

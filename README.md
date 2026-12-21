@@ -2,7 +2,7 @@
 
 Monitor a Liebherr SmartModule Local API with InfluxDB, Grafana, Slack and WhatsApp (CallMeBot). Run the same Docker Compose stack on Windows for testing and on an always-on Debian server for deployment.
 
-The poller reads appliance identity and zone `0` every 15 seconds, stores telemetry for 720 days, and evaluates alerts. Grafana provisions **Liebherr Fridge - Overview** and **Liebherr Fridge - Operations** automatically.
+The poller reads appliance identity and zone `0` every 15 seconds, stores telemetry for 720 days, and evaluates alerts. Grafana provisions **Liebherr Freezer SFFfg 4001 - Overview** and **Liebherr Freezer SFFfg 4001** automatically.
 
 ## Alert rules
 
