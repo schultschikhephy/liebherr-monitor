@@ -1,5 +1,6 @@
 import os
 import time
+import math
 import requests
 from slack_alert import TemperatureAlerts
 from callmebot_alert import create_alerts
@@ -107,6 +108,13 @@ def poll_once():
                          door=zone_state.get("door"))
     whatsapp_alerts.observe(temp.get("displayed"), model, serial, temp.get("unit", 0),
                             door=zone_state.get("door"))
+    try:
+        valid_temperature = math.isfinite(float(temp.get("displayed")))
+    except (TypeError, ValueError):
+        valid_temperature = False
+    if not valid_temperature:
+        print("Invalid temperature reading; no sample stored.", flush=True)
+        return
     alarms = zone_state.get("temperatureAlarm", {})
     upper = alarms.get("upper", {})
     lower = alarms.get("lower", {})

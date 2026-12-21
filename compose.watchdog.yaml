@@ -1,0 +1,19 @@
+# Run on a DIFFERENT always-on machine to detect a complete server outage.
+name: liebherr-external-watchdog
+services:
+  server-watchdog:
+    build: ./poller
+    restart: unless-stopped
+    command: [python, -u, /app/watchdog.py, --mode, http]
+    environment:
+      MONITOR_URL: ${MONITOR_URL:?Set MONITOR_URL to the remote Grafana /api/health endpoint}
+      WATCHDOG_INTERVAL_SECONDS: ${WATCHDOG_INTERVAL_SECONDS:-15}
+      WATCHDOG_STALE_SECONDS: ${WATCHDOG_STALE_SECONDS:-120}
+      WATCHDOG_STATE_PATH: /app/state/watchdog-server.json
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL in .env}
+      CALLMEBOT_PHONE: ${CALLMEBOT_PHONE:?Set CALLMEBOT_PHONE in .env}
+      CALLMEBOT_API_KEY: ${CALLMEBOT_API_KEY:?Set CALLMEBOT_API_KEY in .env}
+    volumes:
+      - watchdog-state:/app/state
+volumes:
+  watchdog-state:

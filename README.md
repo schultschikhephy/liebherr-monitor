@@ -11,6 +11,8 @@ The poller reads appliance identity and zone `0` every 15 seconds, stores teleme
 | Temperature **at least -18°C** or **at most -22°C** | One temperature alarm per incident |
 | Temperature returns **strictly between -22°C and -18°C** | One returned-to-normal message after an alarm accepted by that channel |
 | Door observed continuously open for **more than 60 seconds** | One door alert per opening; closing resets it |
+| No fresh stored temperature reading for **120 seconds** | Independent watchdog sends one monitoring alarm per channel |
+| Fresh readings resume after a monitoring alarm | One monitoring-restored message per notified channel |
 
 Each event is evaluated independently for Slack and WhatsApp, with persistent per-channel incident state. There is **no 10-minute cooldown** and **no 0.1°C change alert**. A failed channel retries on subsequent observations while its condition remains applicable; the successful channel does not resend. Acceptance by a provider does not prove delivery to the phone. Network timeouts can make delivery ambiguous, so exactly-once delivery cannot be guaranteed.
 
@@ -55,6 +57,8 @@ The host must reach the fridge API and have outbound HTTPS access to Slack and C
 - [Settings, Slack and CallMeBot activation](docs/configuration.md)
 - [Operation, updates and troubleshooting](docs/operations.md)
 - [Move existing Windows data to Debian](docs/migration.md)
+- [Missing-data watchdog and optional external server monitoring](docs/monitoring.md)
+- [Requested improvements and implementation status](docs/roadmap.md)
 
 Run the unit tests locally with Python 3.11 or newer; these tests use mocked notification services and do not send messages:
 

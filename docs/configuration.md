@@ -12,6 +12,8 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | `SLACK_WEBHOOK_URL` | Incoming Webhook for the intended Slack channel |
 | `CALLMEBOT_PHONE` | Activated recipient with country code, no spaces, e.g. `+43...` |
 | `CALLMEBOT_API_KEY` | API key issued for that specific phone number |
+| `WATCHDOG_STALE_SECONDS` | Missing-data alarm delay; default `120` seconds |
+| `WATCHDOG_INTERVAL_SECONDS` | Independent health check interval; default `15` seconds |
 
 The Compose file fixes organization `lh`, bucket `fridge`, retention `720d`, and polling interval `15` seconds. It requires settings for both notification channels. Nonempty placeholder or invalid values can still pass Compose validation; replace all example values and test both channels.
 
@@ -57,3 +59,5 @@ To switch recipients, activate the new number and replace both settings. Inciden
 ## Rule changes
 
 Temperature thresholds and door timing are defined in `poller/slack_alert.py`, shared by both channels. Tests document the exact boundaries. Change the implementation and tests together, then rebuild the poller. Temperatures reported in Fahrenheit are converted to Celsius before evaluation.
+
+The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.

@@ -44,6 +44,8 @@ Stop the old Windows poller before starting this one. From its project directory
 sudo docker compose up -d --build
 sudo docker compose ps
 sudo docker compose logs --tail 40 lh-poller
+sudo docker compose logs --tail 20 watchdog
+sudo docker compose exec watchdog python /app/watchdog.py --check
 curl --fail http://localhost:3000/api/health
 sudo docker compose exec lh-poller python /app/slack_alert.py --test
 sudo docker compose exec lh-poller python /app/callmebot_alert.py --test
@@ -53,4 +55,4 @@ Confirm receipt on Slack and WhatsApp, then open `http://SERVER_IP:3000` from an
 
 Port 3000 is published on all host interfaces. Restrict access to the intended LAN using appropriate Docker-aware network/firewall controls; Docker-published ports can bypass ordinary UFW rules. Do not forward the port from the public internet. See [Docker's Debian firewall notes](https://docs.docker.com/engine/install/debian/#firewall-limitations).
 
-All three services use `restart: unless-stopped`. They resume after host reboots when Docker starts; containers explicitly stopped remain stopped. The Docker volumes retain data across container recreation.
+All four services use `restart: unless-stopped`. They resume after host reboots when Docker starts; containers explicitly stopped remain stopped. The Docker volumes retain data across container recreation. The independent watchdog detects missing samples if the poller, fridge connection or database fails. It cannot notify while this whole host is down; use the [optional external watchdog](monitoring.md#monitor-a-complete-server-outage) on a second machine for that.

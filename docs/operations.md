@@ -8,6 +8,7 @@ Run commands in the directory containing `compose.yaml`. On Debian use `sudo doc
 docker compose ps -a
 docker compose logs --tail 80 lh-poller
 docker compose logs --tail 80 grafana
+docker compose logs --tail 40 watchdog
 docker compose up -d --build
 docker compose stop
 ```
@@ -35,6 +36,8 @@ Never run `docker compose down -v` unless you intend to delete the database, das
 - A sustained temperature incident does not repeat after a successful notification. A recovery is sent when an observed reading is strictly inside the limits. Invalid/missing temperature readings do not trigger recovery.
 
 Each channel persists its own incident state in `poller-state`. Slack uses `slack.json`; WhatsApp uses a recipient-specific filename. Do not delete these files to test delivery: doing so can generate duplicate alarms. Use the manual test commands instead.
+
+The watchdog saves its independent channel incident flags in `watchdog-data.json` in the same volume. `docker compose exec watchdog python /app/watchdog.py --check` queries freshness without sending messages or changing incident state. Check its logs if data is missing. For planned maintenance, stop `watchdog` before stopping collection; start it again afterward. See [Monitoring](monitoring.md).
 
 There is no application cooldown. Failed sends can retry on subsequent polls while the condition still applies; provider-side rate limits may still apply. If the condition clears before an unsent alarm is accepted, a stale alarm is not sent later. Short openings or brief temperature excursions between polls may not be observed.
 

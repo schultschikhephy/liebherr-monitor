@@ -1,0 +1,12 @@
+# Requested improvements
+
+Work is being delivered in this order:
+
+1. **Missing-data alarms:** implemented with an independent watchdog and per-channel recovery. Optional second-host server monitoring is included; deploying it requires a separate always-on host.
+2. **Consistent displayed and notification limits:** pending.
+3. **Configurable temperature/door/recipient settings:** pending.
+4. **Automatic rotating backups and a verified restore procedure:** pending. Manual cold-migration documentation already exists.
+5. **Door-open duration, totals, opening counts and optional closed message:** pending.
+6. **Visible monitoring-health panels:** pending. The watchdog currently reports health in logs and through its read-only check command.
+7. **Persistent event and delivery history:** pending. Current incident state tracks deduplication but is not an event log.
+8. **Time outside limits and downloadable monthly reports:** pending.

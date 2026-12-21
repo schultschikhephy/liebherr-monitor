@@ -44,6 +44,24 @@ services:
     volumes:
       - poller-state:/app/state
 
+  watchdog:
+    build: ./poller
+    restart: unless-stopped
+    command: [python, -u, /app/watchdog.py]
+    environment:
+      WATCHDOG_INTERVAL_SECONDS: ${WATCHDOG_INTERVAL_SECONDS:-15}
+      WATCHDOG_STALE_SECONDS: ${WATCHDOG_STALE_SECONDS:-120}
+      WATCHDOG_STATE_PATH: /app/state/watchdog-data.json
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:?Set SLACK_WEBHOOK_URL in .env}
+      CALLMEBOT_PHONE: ${CALLMEBOT_PHONE:?Set CALLMEBOT_PHONE in .env}
+      CALLMEBOT_API_KEY: ${CALLMEBOT_API_KEY:?Set CALLMEBOT_API_KEY in .env}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    volumes:
+      - poller-state:/app/state
+
   grafana:
     build: ./grafana
     restart: unless-stopped
