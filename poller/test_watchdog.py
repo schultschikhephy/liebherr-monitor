@@ -36,6 +36,50 @@ class WatchdogTests(unittest.TestCase):
             self.assertEqual(len(output), 1)
             self.assertIn("MONITORING ALARM", output[0])
 
+    def test_health_report_distinguishes_fresh_failed_check_and_stale(self):
+        reports = []
+        self.watcher.reporter = reports.append
+        self.watcher.step()
+        self.sample_time = None
+        self.now += 15
+        self.watcher.step()
+        self.now += 105
+        self.watcher.step()
+        self.assertEqual([r["status"] for r in reports], ["healthy", "waiting", "unavailable"])
+        self.assertEqual([r["source_ok"] for r in reports], [True, False, False])
+        self.assertEqual([r["sample_age_seconds"] for r in reports], [0.0, 15.0, 120.0])
+        self.assertEqual(set(reports[0]), {"checked_at", "status", "source_ok", "sample_age_seconds"})
+
+    def test_empty_database_health_report_does_not_invent_last_sample(self):
+        reports = []
+        self.watcher.reporter = reports.append
+        self.sample_time = None
+        self.watcher.step()
+        self.assertEqual(reports[0]["sample_age_seconds"], -1.0)
+        self.assertEqual(reports[0]["status"], "waiting")
+
+    def test_readonly_check_never_publishes_heartbeat(self):
+        reporter = MagicMock()
+        self.watcher.reporter = reporter
+        self.assertEqual(self.watcher.step(notify=False), "healthy")
+        reporter.assert_not_called()
+        self.assertFalse(self.path.exists())
+
+    def test_failed_health_write_does_not_prevent_alarm_or_recovery(self):
+        def fail(_report):
+            raise RuntimeError("secret-health-write-token")
+        self.watcher.reporter = fail
+        self.now += 120
+        with patch("builtins.print") as output:
+            self.watcher.step()
+            self.sample_time = self.now
+            self.watcher.step()
+        self.assertNotIn("secret-health-write-token", str(output.call_args_list))
+        for messages in self.messages.values():
+            self.assertEqual(len(messages), 2)
+            self.assertIn("MONITORING ALARM", messages[0])
+            self.assertIn("MONITORING RESTORED", messages[1])
+
     def test_recovery_once_and_rearm_without_cooldown(self):
         self.now += 120
         self.watcher.step()

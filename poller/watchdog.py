@@ -56,9 +56,23 @@ def notification_senders(env):
     }
 
 
+def influx_health_reporter(write_api, bucket, org):
+    """Publish current check health, without credentials or recipient state."""
+    from influxdb_client import Point
+
+    def report(sample):
+        point = (Point("monitoring_health").tag("monitor", "data")
+                 .field("status", {"healthy": 0, "waiting": 1, "unavailable": 2}[sample["status"]])
+                 .field("source_ok", sample["source_ok"])
+                 .field("sample_age_seconds", sample["sample_age_seconds"])
+                 .time(int(sample["checked_at"] * 1_000_000_000)))
+        write_api.write(bucket=bucket, org=org, record=point)
+    return report
+
+
 class Watchdog:
     def __init__(self, source, senders, path, stale_seconds=120,
-                 clock=time.time, mode="data", name="Liebherr Freezer SFFfg 4001"):
+                 clock=time.time, mode="data", name="Liebherr Freezer SFFfg 4001", reporter=None):
         self.source = source
         self.senders = senders
         self.path = Path(path)
@@ -66,6 +80,7 @@ class Watchdog:
         self.clock = clock
         self.mode = mode
         self.name = name
+        self.reporter = reporter
         try:
             self.state = json.loads(self.path.read_text(encoding="utf-8"))
             assert isinstance(self.state, dict)
@@ -113,6 +128,13 @@ class Watchdog:
         print(f"Watchdog {self.mode}: {status}; last observation age={max(0, int(age))}s.", flush=True)
         if not notify:
             return status
+        if self.reporter is not None:
+            try:
+                self.reporter({"checked_at": now, "status": status, "source_ok": observation_ok,
+                               "sample_age_seconds": float(age) if self.state.get("last_sample") is not None else -1.0})
+            except Exception as exc:
+                # Reporting must never prevent outage/recovery notification.
+                print(f"Watchdog health reporting failed ({type(exc).__name__}).", flush=True)
         self.save()  # No notification unless durable incident state is writable.
         for channel, send in self.senders.items():
             was_notified = self.state["notified"].get(channel, False)
@@ -151,18 +173,23 @@ def main():
     stale = config.watchdog_stale_seconds
     senders = notification_senders(os.environ)
     client = None
+    reporter = None
     if args.mode == "data":
         from influxdb_client import InfluxDBClient
+        from influxdb_client.client.write_api import SYNCHRONOUS
         client = InfluxDBClient(url=os.environ["INFLUX_URL"], token=os.environ["INFLUX_TOKEN"],
                                 org=os.environ["INFLUX_ORG"], timeout=5000)
         source = InfluxSource(client, os.environ["INFLUX_BUCKET"])
+        if not args.check:
+            reporter = influx_health_reporter(client.write_api(write_options=SYNCHRONOUS),
+                                              os.environ["INFLUX_BUCKET"], os.environ["INFLUX_ORG"])
     else:
         source = http_source(os.environ["MONITOR_URL"])
     try:
         watcher = Watchdog(source, senders,
                            os.getenv("WATCHDOG_STATE_PATH", "/app/state/watchdog-data.json"),
                            stale_seconds=stale, mode=args.mode,
-                           name=os.getenv("MONITOR_NAME", "Liebherr Freezer SFFfg 4001"))
+                           name=os.getenv("MONITOR_NAME", "Liebherr Freezer SFFfg 4001"), reporter=reporter)
         while True:
             status = watcher.step(notify=not args.check)
             if args.check:

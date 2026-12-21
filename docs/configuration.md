@@ -108,4 +108,6 @@ Both dashboards also show [door duration, total open time and opening counts](do
 
 The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.
 
+Both dashboards show current monitoring health independent of the historical time picker. Grafana uses `WATCHDOG_STALE_SECONDS` for reading freshness, and detects an old watchdog heartbeat after `max(60, 4 * WATCHDOG_INTERVAL_SECONDS)` seconds. Recreate Grafana together with the watchdog after timing changes. These cards confirm data/check freshness, not notification delivery.
+
 Backup settings apply to the `backup` service. After changing them, recreate it with `docker compose up -d --build backup`. The backup destination stores database credentials, phone-related alert state and telemetry; do not share or commit it. See [Backups and restore](backups.md).

@@ -490,6 +490,323 @@
       },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "displayName": "Data Status",
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Fresh",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Stale",
+                  "color": "red",
+                  "index": 1
+                },
+                "2": {
+                  "text": "No data",
+                  "color": "orange",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Clock error",
+                  "color": "red",
+                  "index": 3
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "id": 30,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"array\"\nimport \"math\"\n\nsample = from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\" and r.zone == \"0\")\n  |> last()\n  |> filter(fn: (r) => not math.isNaN(f: float(v: r._value)) and not math.isInf(f: float(v: r._value), sign: 0))\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\nhasSample = exists sample._time\nage = if hasSample then float(v: int(v: now()) - int(v: sample._time)) / 1000000000.0 else -1.0\narray.from(rows: [{_time: now(), _value: if not hasSample then 2 else if age < -5.0 then 3 else if age >= float(v: ${WATCHDOG_STALE_SECONDS}) then 1 else 0}])",
+          "refId": "A"
+        }
+      ],
+      "title": "Data Status",
+      "type": "stat",
+      "description": "Current stored temperature freshness, independent of the selected history range. Stale at ${WATCHDOG_STALE_SECONDS}s, matching the missing-data alarm. No data and clock errors never show healthy."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso",
+          "decimals": 0,
+          "displayName": "Last Data Update",
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No data",
+                  "color": "orange",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "id": 31,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"array\"\nimport \"math\"\n\nsample = from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\" and r.zone == \"0\")\n  |> last()\n  |> filter(fn: (r) => not math.isNaN(f: float(v: r._value)) and not math.isInf(f: float(v: r._value), sign: 0))\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\nhasSample = exists sample._time\nage = if hasSample then float(v: int(v: now()) - int(v: sample._time)) / 1000000000.0 else -1.0\narray.from(rows: [{_time: now(), _value: if hasSample then float(v: int(v: sample._time)) / 1000000.0 else 0.0}])",
+          "refId": "A"
+        }
+      ],
+      "title": "Last Data Update",
+      "type": "stat",
+      "description": "Timestamp of the latest finite stored temperature sample in the last 30 days. Independent of the selected history range. A timestamp alone does not establish freshness."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "displayName": "Reading Age",
+          "noValue": "Unknown",
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": -1e+100,
+                "to": -1e-06,
+                "result": {
+                  "text": "No valid timestamp",
+                  "color": "orange"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": ${WATCHDOG_STALE_SECONDS}
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "id": 32,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"array\"\nimport \"math\"\n\nsample = from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"fridge_zone_state\" and r._field == \"temp_displayed\" and r.zone == \"0\")\n  |> last()\n  |> filter(fn: (r) => not math.isNaN(f: float(v: r._value)) and not math.isInf(f: float(v: r._value), sign: 0))\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\nhasSample = exists sample._time\nage = if hasSample then float(v: int(v: now()) - int(v: sample._time)) / 1000000000.0 else -1.0\narray.from(rows: [{_time: now(), _value: age}])",
+          "refId": "A"
+        }
+      ],
+      "title": "Reading Age",
+      "type": "stat",
+      "description": "Age of the latest finite stored temperature sample, recalculated on dashboard refresh. Red at ${WATCHDOG_STALE_SECONDS}s. Independent of the selected history range."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "displayName": "Watchdog Status",
+          "noValue": "Unknown",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Healthy",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Check not confirmed",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Data unavailable",
+                  "color": "red",
+                  "index": 2
+                },
+                "3": {
+                  "text": "Not reporting",
+                  "color": "red",
+                  "index": 3
+                },
+                "4": {
+                  "text": "No heartbeat",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "Clock error",
+                  "color": "red",
+                  "index": 5
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "id": 33,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "query": "import \"array\"\n\nheartbeat = from(bucket: \"${INFLUX_BUCKET}\")\n  |> range(start: -30d)\n  |> filter(fn: (r) => r._measurement == \"monitoring_health\" and r.monitor == \"data\" and r._field == \"status\")\n  |> last()\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\nhasHeartbeat = exists heartbeat._time\nage = if hasHeartbeat then float(v: int(v: now()) - int(v: heartbeat._time)) / 1000000000.0 else -1.0\narray.from(rows: [{_time: now(), _value: if not hasHeartbeat then 4 else if age < -5.0 then 5 else if age >= float(v: ${WATCHDOG_HEARTBEAT_SECONDS}) then 3 else int(v: heartbeat._value)}])",
+          "refId": "A"
+        }
+      ],
+      "title": "Watchdog Status",
+      "type": "stat",
+      "description": "Latest independent watchdog check. Not reporting when its heartbeat is ${WATCHDOG_HEARTBEAT_SECONDS}s old. A healthy check does not prove Slack/WhatsApp delivery. Independent of the selected history range."
+    },
+    {
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "fieldConfig": {
+        "defaults": {
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
@@ -505,7 +822,7 @@
         "h": 4,
         "w": 8,
         "x": 0,
-        "y": 4
+        "y": 8
       },
       "id": 20,
       "options": {
@@ -559,7 +876,7 @@
         "h": 4,
         "w": 8,
         "x": 8,
-        "y": 4
+        "y": 8
       },
       "id": 21,
       "options": {
@@ -613,7 +930,7 @@
         "h": 4,
         "w": 8,
         "x": 16,
-        "y": 4
+        "y": 8
       },
       "id": 22,
       "options": {
@@ -814,7 +1131,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 8
+        "y": 12
       },
       "id": 7,
       "options": {
@@ -921,7 +1238,7 @@
         "h": 6,
         "w": 12,
         "x": 0,
-        "y": 18
+        "y": 22
       },
       "id": 8,
       "options": {
@@ -1018,7 +1335,7 @@
         "h": 6,
         "w": 12,
         "x": 12,
-        "y": 18
+        "y": 22
       },
       "id": 9,
       "options": {
@@ -1079,6 +1396,6 @@
   "timezone": "browser",
   "title": "Liebherr Freezer SFFfg 4001 - Overview",
   "uid": "liebherr-fridge-overview",
-  "version": 2,
+  "version": 3,
   "description": "Slack and WhatsApp temperature alarms: at or below ${TEMP_ALERT_LOW_C}°C, or at or above ${TEMP_ALERT_HIGH_C}°C. Recovery strictly inside those limits. Freezer-reported limits and emergency status are separate."
 }

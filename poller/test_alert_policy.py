@@ -24,14 +24,14 @@ class AlertPolicyTests(unittest.TestCase):
     def test_dashboard_queries_and_colours_use_same_limits_as_notifications(self):
         root = pathlib.Path(__file__).resolve().parents[1]
         for path in (root / 'grafana/templates/dashboards').glob('*.tpl'):
-            rendered = path.read_text(encoding='utf-8').replace('${TEMP_ALERT_LOW_C}', str(LOWER_LIMIT_C)).replace('${TEMP_ALERT_HIGH_C}', str(UPPER_LIMIT_C))
+            rendered = path.read_text(encoding='utf-8').replace('${TEMP_ALERT_LOW_C}', str(LOWER_LIMIT_C)).replace('${TEMP_ALERT_HIGH_C}', str(UPPER_LIMIT_C)).replace('${WATCHDOG_STALE_SECONDS}', '120')
             dashboard = json.loads(rendered)
             query_limits = set()
             coloured_cards = 0
             for panel in dashboard['panels']:
                 defaults = panel['fieldConfig']['defaults']
                 ranges = [m['options'] for m in defaults.get('mappings', []) if m['type'] == 'range']
-                if ranges:
+                if ranges and defaults.get('unit') == 'celsius':
                     self.assertEqual(defaults['color']['fixedColor'], 'green')
                     self.assertEqual(Decimal(str(ranges[0]['to'])), LOWER_LIMIT_C)
                     self.assertEqual(Decimal(str(ranges[1]['from'])), UPPER_LIMIT_C)
@@ -52,7 +52,7 @@ class AlertPolicyTests(unittest.TestCase):
     def test_nondefault_limits_render_as_numbers_everywhere(self):
         root = pathlib.Path(__file__).resolve().parents[1]
         for path in (root / 'grafana/templates/dashboards').glob('*.tpl'):
-            rendered = path.read_text(encoding='utf-8').replace('${TEMP_ALERT_LOW_C}', '-24.5').replace('${TEMP_ALERT_HIGH_C}', '-16.5')
+            rendered = path.read_text(encoding='utf-8').replace('${TEMP_ALERT_LOW_C}', '-24.5').replace('${TEMP_ALERT_HIGH_C}', '-16.5').replace('${WATCHDOG_STALE_SECONDS}', '120')
             dashboard = json.loads(rendered)
             self.assertIn('-24.5', dashboard['description'])
             self.assertIn('-16.5', dashboard['description'])

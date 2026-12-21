@@ -61,7 +61,7 @@ The host must reach the fridge API and have outbound HTTPS access to Slack and C
 - [Settings, Slack and CallMeBot activation](docs/configuration.md)
 - [Operation, updates and troubleshooting](docs/operations.md)
 - [Move existing Windows data to Debian](docs/migration.md)
-- [Missing-data watchdog and optional external server monitoring](docs/monitoring.md)
+- [Dashboard health, missing-data watchdog and optional external server monitoring](docs/monitoring.md)
 - [Automatic backups, retention and isolated restore](docs/backups.md)
 - [Door duration, total open time and opening counts](docs/door-statistics.md)
 - [Requested improvements and implementation status](docs/roadmap.md)
