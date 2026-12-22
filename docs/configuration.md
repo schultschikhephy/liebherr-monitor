@@ -108,12 +108,12 @@ Grafana's current/summary temperature cards use inclusive range colour mappings:
 
 Door timing is configured with `DOOR_OPEN_SECONDS`, and both channels use the same value. Grafana's door-panel descriptions show that configured delay; the timeline itself still displays the observed open/closed state immediately. Dashboard templates contain numeric environment placeholders and must be rendered with the shared limits before JSON parsing. The Grafana entrypoint does this automatically.
 
-Both dashboards also show [door duration, total open time and opening counts](door-statistics.md). `DOOR_MAX_GAP_SECONDS` bounds continuity for these statistics and freshness for the current-duration card; recreate the poller and Grafana after changing it. No door-closed messages are sent.
+The dashboard also show [door duration, total open time and opening counts](door-statistics.md). `DOOR_MAX_GAP_SECONDS` bounds continuity for these statistics and freshness for the current-duration card; recreate the poller and Grafana after changing it. No door-closed messages are sent.
 
 The separate `watchdog` service checks the most recent valid stored sample in the bucket for zone `0`. Its intervals must be positive finite numbers; keep the stale limit longer than the ordinary polling and expected API/network delays. See [Monitoring](monitoring.md) for behavior and planned-maintenance instructions.
 
-Both dashboards show current monitoring health independent of the historical time picker. Grafana uses `WATCHDOG_STALE_SECONDS` for reading freshness, and detects an old watchdog heartbeat after `max(60, 4 * WATCHDOG_INTERVAL_SECONDS)` seconds. Recreate Grafana together with the watchdog after timing changes. These cards confirm data/check freshness, not notification delivery.
+The dashboard shows current monitoring health independent of the historical time picker. Grafana uses `WATCHDOG_STALE_SECONDS` for reading freshness, and detects an old watchdog heartbeat after `max(60, 4 * WATCHDOG_INTERVAL_SECONDS)` seconds. Recreate Grafana together with the watchdog after timing changes. These cards confirm data/check freshness, not notification delivery.
 
 Backup settings apply to the `backup` service. After changing them, recreate it with `docker compose up -d --build backup`. The backup destination stores database credentials, phone-related alert state and telemetry; do not share or commit it. See [Backups and restore](backups.md).
 
-Reports use the shared temperature limits and `REPORT_MAX_GAP_SECONDS`; rebuild/recreate `reports` and `grafana` after changes. See [Monthly reports](monthly-reports.md). The `gateway` serves both dashboards and reports on the existing port 3000.
+Reports use the shared temperature limits and `REPORT_MAX_GAP_SECONDS`; rebuild/recreate `reports` and `grafana` after changes. See [Monthly reports](monthly-reports.md). The `gateway` serves the dashboard and reports on the existing port 3000.

@@ -51,7 +51,7 @@ sudo docker compose exec lh-poller python /app/slack_alert.py --test
 sudo docker compose exec lh-poller python /app/callmebot_alert.py --test
 ```
 
-Confirm receipt on Slack and WhatsApp, then open `http://SERVER_IP:3000` from another PC. Anonymous Viewer access allows viewing dashboards without signing in. The Overview dashboard should show recent samples. Administration still requires signing in at `http://SERVER_IP:3000/login` using `admin` and the configured Grafana password.
+Confirm receipt on Slack and WhatsApp, then open `http://SERVER_IP:3000` from another PC. Anonymous Viewer access allows viewing dashboards without signing in. The freezer dashboard should show recent samples. Administration still requires signing in at `http://SERVER_IP:3000/login` using `admin` and the configured Grafana password.
 
 Port 3000 is published on all host interfaces. Restrict access to the intended LAN using appropriate Docker-aware network/firewall controls; Docker-published ports can bypass ordinary UFW rules. Do not forward the port from the public internet. See [Docker's Debian firewall notes](https://docs.docker.com/engine/install/debian/#firewall-limitations).
 

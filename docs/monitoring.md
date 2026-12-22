@@ -35,7 +35,7 @@ docker compose exec watchdog python /app/watchdog.py --check
 
 ## Dashboard health cards
 
-Both dashboards show a health row below the history panels. These cards always evaluate **now**, regardless of the selected historical time range, and update with the dashboard's 30-second refresh:
+The dashboard shows a health row below the history panels. These cards always evaluate **now**, regardless of the selected historical time range, and update with the dashboard's 30-second refresh:
 
 | Card | Meaning |
 | --- | --- |
@@ -58,7 +58,7 @@ After changing watchdog timing, recreate Grafana as well as the watchdog so the 
 docker compose up -d --build watchdog grafana
 ```
 
-A read-only acceptance script checks all eight cards and simulated fresh/stale/empty/invalid-data/missing-heartbeat cases without stopping services or sending messages. Run it from a healthy baseline:
+A read-only acceptance script checks all four cards and simulated fresh/stale/empty/invalid-data/missing-heartbeat cases without stopping services or sending messages. Run it from a healthy baseline:
 
 ```bash
 docker compose exec -T watchdog python - < scripts/check_health_panels.py

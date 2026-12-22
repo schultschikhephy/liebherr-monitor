@@ -45,8 +45,8 @@ render "$TEMPLATE_ROOT/provisioning/datasources/influxdb.yml.tpl" \
   "$PROVISIONING_ROOT/datasources/influxdb.yml"
 cp "$TEMPLATE_ROOT/provisioning/dashboards/dashboards.yml" \
   "$PROVISIONING_ROOT/dashboards/dashboards.yml"
-render "$TEMPLATE_ROOT/dashboards/fridge-overview.json.tpl" \
-  "$DASHBOARD_ROOT/fridge-overview.json"
+# Remove the retired provisioned file from existing/restored persistent volumes.
+rm -f "$DASHBOARD_ROOT/fridge-overview.json"
 render "$TEMPLATE_ROOT/dashboards/fridge-operations.json.tpl" \
   "$DASHBOARD_ROOT/fridge-operations.json"
 

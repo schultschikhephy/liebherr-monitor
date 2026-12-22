@@ -1,10 +1,10 @@
 # Temperature durations and monthly reports
 
-Open **Monthly reports / CSV** at the top of either dashboard, or go to `http://SERVER_IP:3000/reports/` (`http://localhost:3000/reports/` on the host). Choose a calendar month and click **Download CSV**. The report page can also be printed from the browser. Reports have the same intended LAN audience as the anonymous Grafana dashboards.
+Open **Monthly reports / CSV** at the top of the dashboard, or go to `http://SERVER_IP:3000/reports/` (`http://localhost:3000/reports/` on the host). Choose a calendar month and click **Download CSV**. The report page can also be printed from the browser. Reports have the same intended LAN audience as the anonymous Grafana dashboards.
 
 ## Dashboard statistics
 
-Both dashboards show **Time Outside Limits**, **High Temperature Time**, and **Low Temperature Time** for the selected history range. High includes the upper boundary (`>= -18°C` by default); low includes the lower boundary (`<= -22°C`). These are durations, not counts of samples or sent messages.
+The dashboard shows **Time Outside Limits**, **High Temperature Time**, and **Low Temperature Time** for the selected history range. High includes the upper boundary (`>= -18°C` by default); low includes the lower boundary (`<= -22°C`). These are durations, not counts of samples or sent messages.
 
 Durations are reconstructed from existing `fridge_zone_state` readings, including readings collected before this feature. For consecutive finite readings within `REPORT_MAX_GAP_SECONDS`, the previous reading's temperature is held until the next sample. Intervals are clipped to the selected range. A neighboring sample just outside the range can establish the boundary interval. Intervals without two valid endpoints, invalid samples, and gaps beyond the configured bound are unknown and do not count as normal time. The last reading is not extended indefinitely to the present.
 

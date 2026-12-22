@@ -75,11 +75,11 @@ def verify_restored(snapshot, env):
     with urlopen(env.get("GRAFANA_URL", "http://restore-grafana:3000").rstrip("/") + "/api/health", timeout=10) as response:
         if json.load(response).get("database") != "ok":
             raise ValueError("Restored Grafana database is not healthy")
-    for uid in ["liebherr-fridge-overview", "liebherr-fridge-operations"]:
+    for uid in ["liebherr-fridge-operations"]:
         with urlopen(env.get("GRAFANA_URL", "http://restore-grafana:3000").rstrip("/") + "/api/dashboards/uid/" + uid, timeout=10) as response:
             if not json.load(response).get("dashboard", {}).get("uid") == uid:
                 raise ValueError("Restored Grafana dashboard missing")
-    print("Restore verified: source reference sample present, Grafana database healthy, both dashboards available.")
+    print("Restore verified: source reference sample present, Grafana database healthy, freezer dashboard available.")
 
 
 def main():

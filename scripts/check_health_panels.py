@@ -34,7 +34,7 @@ def main():
             count += 1
             return values[0]
 
-        for uid in ["liebherr-fridge-overview", "liebherr-fridge-operations"]:
+        for uid in ["liebherr-fridge-operations"]:
             with urlopen(os.getenv("GRAFANA_URL", "http://grafana:3000").rstrip("/") +
                          "/api/dashboards/uid/" + uid, timeout=10) as response:
                 dashboard = json.load(response)["dashboard"]

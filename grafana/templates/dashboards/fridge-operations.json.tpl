@@ -471,7 +471,7 @@
       "gridPos": {
         "x": 0,
         "y": 4,
-        "w": 12,
+        "w": 24,
         "h": 10
       },
       "id": 9,
@@ -576,10 +576,10 @@
         "overrides": []
       },
       "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 6,
-        "h": 10
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 6
       },
       "id": 10,
       "options": {
@@ -673,10 +673,10 @@
         ]
       },
       "gridPos": {
-        "x": 18,
-        "y": 4,
-        "w": 6,
-        "h": 10
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 6
       },
       "id": 11,
       "options": {
@@ -764,7 +764,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 20,
         "w": 6,
         "h": 4
       },
@@ -830,7 +830,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 14,
+        "y": 20,
         "w": 6,
         "h": 4
       },
@@ -909,7 +909,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 20,
         "w": 6,
         "h": 4
       },
@@ -1000,7 +1000,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 14,
+        "y": 20,
         "w": 6,
         "h": 4
       },
@@ -1054,7 +1054,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 24,
         "w": 8,
         "h": 4
       },
@@ -1108,7 +1108,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 18,
+        "y": 24,
         "w": 8,
         "h": 4
       },
@@ -1162,7 +1162,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 18,
+        "y": 24,
         "w": 8,
         "h": 4
       },
@@ -1218,7 +1218,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 22
+        "y": 28
       },
       "id": 5,
       "options": {
@@ -1284,7 +1284,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 22
+        "y": 28
       },
       "id": 6,
       "options": {
@@ -1350,7 +1350,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 22
+        "y": 28
       },
       "id": 7,
       "options": {
@@ -1416,7 +1416,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 22
+        "y": 28
       },
       "id": 8,
       "options": {
@@ -1470,7 +1470,7 @@
         "h": 4,
         "w": 12,
         "x": 0,
-        "y": 26
+        "y": 32
       },
       "id": 20,
       "options": {
@@ -1524,7 +1524,7 @@
         "h": 4,
         "w": 12,
         "x": 12,
-        "y": 26
+        "y": 32
       },
       "id": 21,
       "options": {
@@ -1576,6 +1576,6 @@
   "timezone": "browser",
   "title": "Liebherr Freezer SFFfg 4001",
   "uid": "liebherr-fridge-operations",
-  "version": 5,
+  "version": 6,
   "description": "Slack and WhatsApp temperature alarms: at or below ${TEMP_ALERT_LOW_C}°C, or at or above ${TEMP_ALERT_HIGH_C}°C. Recovery strictly inside those limits. Freezer-reported limits and emergency status are separate."
 }

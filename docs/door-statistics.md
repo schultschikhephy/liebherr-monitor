@@ -1,6 +1,6 @@
 # Door statistics
 
-Both dashboards show **Current Door Open Duration**, **Total Door Open Time** and **Door Openings**. The operations dashboard replaces the old count of open readings with actual observed openings.
+The dashboard shows **Current Door Open Duration**, **Total Door Open Time** and **Door Openings**. The operations dashboard replaces the old count of open readings with actual observed openings.
 
 - Current duration is the latest continuously observed open interval, in seconds; it returns to zero on a valid closed reading. It ignores the selected historical time range and becomes unavailable when there are no fresh door samples within `DOOR_MAX_GAP_SECONDS`.
 - Total time sums estimated open seconds whose interval-ending observations fall inside the selected dashboard range. A closed observation ends the preceding open interval. Range boundaries can differ from actual open time by up to one accepted sampling interval.

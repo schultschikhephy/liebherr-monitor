@@ -30,7 +30,7 @@ def main():
     ]
     count=0
     with InfluxDBClient(url=os.environ['INFLUX_URL'],token=os.environ['INFLUX_TOKEN'],org=os.environ['INFLUX_ORG']) as client:
-        for uid in ['liebherr-fridge-overview','liebherr-fridge-operations']:
+        for uid in ['liebherr-fridge-operations']:
             with urlopen('http://grafana:3000/api/dashboards/uid/'+uid,timeout=10) as response:
                 dashboard=json.load(response)['dashboard']
             panels=sorted([p for p in dashboard['panels'] if p['id'] in (40,41,42)],key=lambda p:p['id'])
