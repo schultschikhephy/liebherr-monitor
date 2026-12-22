@@ -23,18 +23,18 @@ def fixture(query, records):
 
 def main():
     scenarios = [
-        ([(95,'-18.0'),(110,'-20.0'),(125,'-22.0'),(140,'-19.0'),(170,'-20.0')],[25,10,15,60]),
-        ([(100,'-18.0'),(161,'-18.0')],[0,0,0,0]),
-        ([(100,'-18.0'),(115,'float(v: "NaN")'),(130,'-18.0'),(145,'-20.0'),(175,'-20.0')],[15,15,0,30]),
-        ([(100,'-18.0'),(115,'-22.0'),(130,'-18.0'),(145,'-22.0'),(160,'-20.0')],[60,30,30,60]),
+        ([(95,'-18.0'),(110,'-20.0'),(125,'-22.0'),(140,'-19.0'),(170,'-20.0')],[25,10,15]),
+        ([(100,'-18.0'),(161,'-18.0')],[0,0,0]),
+        ([(100,'-18.0'),(115,'float(v: "NaN")'),(130,'-18.0'),(145,'-20.0'),(175,'-20.0')],[15,15,0]),
+        ([(100,'-18.0'),(115,'-22.0'),(130,'-18.0'),(145,'-22.0'),(160,'-20.0')],[60,30,30]),
     ]
     count=0
     with InfluxDBClient(url=os.environ['INFLUX_URL'],token=os.environ['INFLUX_TOKEN'],org=os.environ['INFLUX_ORG']) as client:
         for uid in ['liebherr-fridge-overview','liebherr-fridge-operations']:
             with urlopen('http://grafana:3000/api/dashboards/uid/'+uid,timeout=10) as response:
                 dashboard=json.load(response)['dashboard']
-            panels=sorted([p for p in dashboard['panels'] if p['id'] in (40,41,42,43)],key=lambda p:p['id'])
-            assert len(panels)==4
+            panels=sorted([p for p in dashboard['panels'] if p['id'] in (40,41,42)],key=lambda p:p['id'])
+            assert len(panels)==3
             for records,expected in scenarios:
                 for panel,value in zip(panels,expected):
                     # Fixtures deliberately use the default limits and a 60s continuity window.

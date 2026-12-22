@@ -35,7 +35,7 @@ docker compose exec watchdog python /app/watchdog.py --check
 
 ## Dashboard health cards
 
-Both dashboards show a health row immediately below the temperature summary. These cards always evaluate **now**, regardless of the selected historical time range, and update with the dashboard's 30-second refresh:
+Both dashboards show a health row below the history panels. These cards always evaluate **now**, regardless of the selected historical time range, and update with the dashboard's 30-second refresh:
 
 | Card | Meaning |
 | --- | --- |
