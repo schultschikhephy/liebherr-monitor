@@ -28,6 +28,8 @@ Public URLs:
 - Reports: `http://heros3.mbi.oeaw.ac.at/grafana/reports/`
 - Admin login: `http://heros3.mbi.oeaw.ac.at/grafana/login`
 
+An empty Grafana Home page does not mean the provisioned dashboard is missing. Open `/grafana/d/liebherr-fridge-operations/liebherr-freezer-sfffg-4001` directly. To make it the organization home dashboard, run `docker compose exec -T grafana sh < scripts/set_home_dashboard.sh` on Debian. The helper uses the administrator environment inside the container and sends credentials only to its loopback interface. It changes no other preferences and needs no image rebuild. Individual users can still override the organization home dashboard in their personal preferences.
+
 The external HTTP watchdog can use `/grafana/api/health`. Internal watchdog checks continue to use InfluxDB directly and do not depend on the public proxy URL.
 
 ## Isolated acceptance check

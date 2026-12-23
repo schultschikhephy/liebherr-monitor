@@ -47,6 +47,7 @@ sudo docker compose logs --tail 40 lh-poller
 sudo docker compose logs --tail 20 watchdog
 sudo docker compose exec watchdog python /app/watchdog.py --check
 curl --fail http://localhost:3000/api/health
+docker compose exec -T grafana sh < scripts/set_home_dashboard.sh
 sudo docker compose exec lh-poller python /app/slack_alert.py --test
 sudo docker compose exec lh-poller python /app/callmebot_alert.py --test
 ```
