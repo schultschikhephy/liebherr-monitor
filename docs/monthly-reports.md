@@ -2,6 +2,8 @@
 
 Open **Monthly reports / CSV** at the top of the dashboard, or go to `http://SERVER_IP:3000/reports/` (`http://localhost:3000/reports/` on the host). Choose a calendar month and click **Download CSV**. The report page can also be printed from the browser. Reports have the same intended LAN audience as the anonymous Grafana dashboards.
 
+With the configured Apache subpath, the report URL is `http://heros3.mbi.oeaw.ac.at/grafana/reports/`. Set `GRAFANA_ROOT_URL` so the dashboard link and report navigation include that prefix; see [Reverse proxy](reverse-proxy.md).
+
 ## Dashboard statistics
 
 The dashboard shows **Time Outside Limits**, **High Temperature Time**, and **Low Temperature Time** for the selected history range. High includes the upper boundary (`>= -18°C` by default); low includes the lower boundary (`<= -22°C`). These are durations, not counts of samples or sent messages.

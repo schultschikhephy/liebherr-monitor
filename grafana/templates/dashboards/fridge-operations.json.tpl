@@ -19,7 +19,7 @@
     {
       "title": "Monthly reports / CSV",
       "type": "link",
-      "url": "/reports/",
+      "url": "${GRAFANA_SUB_PATH}/reports/",
       "targetBlank": true,
       "icon": "external link",
       "tooltip": "Calendar-month summaries, coverage and CSV downloads"

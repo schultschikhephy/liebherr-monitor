@@ -34,6 +34,7 @@ class Reports:
             values["REPORT_MAX_GAP_SECONDS"] = str(config.door_max_gap_seconds)
         self.gap = positive_integer(values, "REPORT_MAX_GAP_SECONDS", config.door_max_gap_seconds)
         self.zone = ZoneInfo(env.get("REPORT_TIMEZONE", "Europe/Vienna"))
+        self.home_path = urlsplit(env.get("GRAFANA_ROOT_URL", "http://localhost:3000/")).path.rstrip("/") + "/"
         self.cache = {}
         self.lock = threading.Lock()
 
@@ -90,7 +91,7 @@ def duration(seconds):
     return f"{hours}h {minutes:02d}m {seconds:02d}s"
 
 
-def report_html(report):
+def report_html(report, home_path="/"):
     escape = html.escape
     totals = report["totals"]
     month = report["month"]
@@ -110,7 +111,7 @@ input,button,.download{font:inherit;padding:10px 14px;border:1px solid #53656c;b
 .cards{display:flex;gap:16px;flex-wrap:wrap}.card{padding:18px;background:#20313a;border-radius:8px;min-width:180px}.card strong{display:block;font-size:26px;margin-top:8px}
 .note{color:#c3d0d5;line-height:1.55}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:10px;border-bottom:1px solid #34454c}th:first-child,td:first-child{text-align:left}tr:last-child{font-weight:bold}
 @media print{body{background:white;color:black;padding:0}.nav,form,.download{display:none}.card{background:#eee}.note{color:#333}th,td{padding:5px;font-size:10px}}
-</style><div class="nav"><a href="/">← Grafana dashboards</a></div><h1>Liebherr Freezer SFFfg 4001 — Monthly report</h1>""" +
+</style>""" + '<div class="nav"><a href="' + escape(home_path, quote=True) + '">← Grafana dashboard</a></div><h1>Liebherr Freezer SFFfg 4001 — Monthly report</h1>' +
         '<form method="get"><label>Month <input type="month" name="month" value="' + month + '" max="' + maximum +
         '" required></label><button>Show report</button><a class="download" href="report.csv?month=' + month + '">Download CSV</a></form>' +
         '<p>' + escape(report["timezone"]) + ' · ' + ('Partial month to generation time' if report["partial"] else 'Complete calendar month') + '</p>' +
@@ -158,7 +159,7 @@ def make_handler(reports):
                 if parsed.path.endswith(".csv"):
                     self.reply(200, csv_report(report), "text/csv; charset=utf-8", "liebherr-" + month + ".csv")
                 else:
-                    self.reply(200, report_html(report), "text/html; charset=utf-8")
+                    self.reply(200, report_html(report, reports.home_path), "text/html; charset=utf-8")
             except ValueError:
                 self.reply(400, b"Report unavailable: use a valid non-future YYYY-MM month; reports require one appliance and at most 500000 readings.")
             except Exception as exc:

@@ -60,3 +60,5 @@ All seven services use `restart: unless-stopped`. They resume after host reboots
 The backup service creates an initial online snapshot and then runs daily at 03:00 Europe/Vienna, keeping 14 successful verified snapshots by default. Check `sudo docker compose logs --tail 30 backup` after startup. Set a private `BACKUP_DIR` with sufficient space, and arrange a separate protected copy if host/disk failure must also be covered. See [Backup and restore instructions](backups.md).
 
 Monthly reports are available at `http://SERVER_IP:3000/reports/`. The gateway now publishes port 3000 and forwards dashboards to the internal Grafana service. See [Monthly reports](monthly-reports.md).
+
+When using the existing Apache proxy, set `GRAFANA_ROOT_URL=http://heros3.mbi.oeaw.ac.at/grafana/` and use that public URL instead of accessing port 3000 from user PCs. See [Reverse proxy setup and prebuilt image updates](reverse-proxy.md).

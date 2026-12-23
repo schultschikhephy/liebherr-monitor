@@ -124,6 +124,16 @@ class ReportTests(unittest.TestCase):
         self.assertIs(first,second)
         records.assert_called_once()
 
+    def test_reverse_proxy_prefix_is_used_in_report_navigation(self):
+        service = Reports({"GRAFANA_ROOT_URL": "http://heros3.mbi.oeaw.ac.at/grafana/"})
+        self.assertEqual(service.home_path, "/grafana/")
+        report = self.calculate([])
+        report.update(month="2026-12", timezone="UTC", generated_utc=self.start.isoformat(),
+                      lower_limit_c="-22", upper_limit_c="-18", maximum_gap_seconds=60, partial=True)
+        page = report_html(report, service.home_path).decode()
+        self.assertIn('href="/grafana/"', page)
+        self.assertIn('href="report.csv?month=2026-12"', page)
+
     def test_streamed_database_error_is_not_an_empty_successful_report(self):
         service = Reports({"INFLUX_URL": "http://database.invalid", "INFLUX_TOKEN": "fake-secret",
                            "INFLUX_ORG": "test", "INFLUX_BUCKET": "test"})

@@ -65,6 +65,7 @@ The host must reach the fridge API and have outbound HTTPS access to Slack and C
 - [Automatic backups, retention and isolated restore](docs/backups.md)
 - [Door duration, total open time and opening counts](docs/door-statistics.md)
 - [Time outside limits and downloadable monthly reports](docs/monthly-reports.md)
+- [Apache reverse proxy at /grafana/](docs/reverse-proxy.md)
 - [Requested improvements and implementation status](docs/roadmap.md)
 
 Run the unit tests locally with Python 3.11 or newer; these tests use mocked notification services and do not send messages:

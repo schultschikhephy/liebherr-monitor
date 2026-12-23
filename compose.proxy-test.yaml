@@ -1,0 +1,58 @@
+# Isolated path-handling test. Fake credentials, no poller, no notifications.
+name: liebherr-proxy-check
+services:
+  influxdb:
+    image: influxdb:2.7
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: proxy-test
+      DOCKER_INFLUXDB_INIT_PASSWORD: proxy-test-password
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: proxy-test-token
+      DOCKER_INFLUXDB_INIT_ORG: lh
+      DOCKER_INFLUXDB_INIT_BUCKET: fridge
+    volumes:
+      - test-influx:/var/lib/influxdb2
+    healthcheck:
+      test: [CMD, influx, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 40
+  grafana:
+    image: ${PROXY_TEST_GRAFANA_IMAGE:-liebherr-monitor-grafana:latest}
+    environment:
+      GF_SERVER_ROOT_URL: ${PROXY_TEST_ROOT_URL:-http://localhost:3104/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_NAME: Main Org.
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: proxy-test-token
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    volumes:
+      - test-grafana:/var/lib/grafana
+  reports:
+    image: ${PROXY_TEST_REPORTS_IMAGE:-liebherr-monitor-reports:latest}
+    environment:
+      GRAFANA_ROOT_URL: ${PROXY_TEST_ROOT_URL:-http://localhost:3104/grafana/}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: proxy-test-token
+      INFLUX_ORG: lh
+      INFLUX_BUCKET: fridge
+    depends_on:
+      influxdb:
+        condition: service_healthy
+  gateway:
+    image: ${PROXY_TEST_GATEWAY_IMAGE:-liebherr-monitor-gateway:latest}
+    ports: ["127.0.0.1:3103:3000"]
+    depends_on: [grafana, reports]
+  front:
+    image: ${PROXY_TEST_GATEWAY_IMAGE:-liebherr-monitor-gateway:latest}
+    ports: ["127.0.0.1:3104:80"]
+    volumes:
+      - ./gateway/proxy-test-front.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [gateway]
+volumes:
+  test-influx:
+  test-grafana:

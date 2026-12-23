@@ -28,6 +28,7 @@ Copy `.env.example` to `.env`. Keep `.env` outside version control and copy it s
 | `BACKUP_TIMEOUT_SECONDS` | Native InfluxDB backup deadline; default `3600` seconds |
 | `REPORT_TIMEZONE` | Calendar timezone for monthly/daily reports; default `Europe/Vienna` |
 | `REPORT_MAX_GAP_SECONDS` | Maximum accepted interval for temperature durations/reports; blank follows `DOOR_MAX_GAP_SECONDS` |
+| `GRAFANA_ROOT_URL` | Public URL including trailing slash; use `http://heros3.mbi.oeaw.ac.at/grafana/` for the Debian proxy |
 
 The Compose file fixes organization `lh`, bucket `fridge`, and retention `720d`. It requires settings for both notification channels. Operational timings and temperature limits come from `.env`. Nonempty placeholder credentials can still pass syntax validation; replace all example values and test both channels.
 
@@ -117,3 +118,5 @@ The dashboard shows current monitoring health independent of the historical time
 Backup settings apply to the `backup` service. After changing them, recreate it with `docker compose up -d --build backup`. The backup destination stores database credentials, phone-related alert state and telemetry; do not share or commit it. See [Backups and restore](backups.md).
 
 Reports use the shared temperature limits and `REPORT_MAX_GAP_SECONDS`; rebuild/recreate `reports` and `grafana` after changes. See [Monthly reports](monthly-reports.md). The `gateway` serves the dashboard and reports on the existing port 3000.
+
+For Apache's `/grafana/` mapping, set `GRAFANA_ROOT_URL` and update/recreate `grafana`, `reports` and `gateway`. The gateway handles the prefix, so Grafana's own `serve_from_sub_path` redirect stays disabled. Dashboard, report, CSV and login links then use the public prefix. See [Reverse proxy](reverse-proxy.md).

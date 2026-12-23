@@ -112,6 +112,7 @@ services:
     environment:
       <<: *alert-settings
       REPORT_TIMEZONE: ${REPORT_TIMEZONE:-Europe/Vienna}
+      GRAFANA_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3000/}
       INFLUX_URL: http://influxdb:8086
       INFLUX_TOKEN: ${INFLUX_TOKEN}
       INFLUX_ORG: lh
@@ -137,6 +138,9 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3000/}
+      # The gateway normalizes the prefix before forwarding to Grafana.
+      GF_SERVER_SERVE_FROM_SUB_PATH: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_NAME: "Main Org."
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
